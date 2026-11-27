@@ -10,7 +10,7 @@ Four Google Colab notebooks, a slide deck, and an instructor guide. Every notebo
 | 03 | [`03_mcp.ipynb`](notebooks/03_mcp.ipynb) [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/baluragala/agentic-rag-and-memory-systems/blob/main/notebooks/03_mcp.ipynb) | Model Context Protocol: build an MCP memory server, demo with an LLM agent | ~48 min |
 | 04 | [`04_memory_selection.ipynb`](notebooks/04_memory_selection.ipynb) [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/baluragala/agentic-rag-and-memory-systems/blob/main/notebooks/04_memory_selection.ipynb) | Memory selection (routing), write policy, capstone copilot | ~15 min + capstone |
 
-- **Slides:** open [`slides/index.html`](slides/index.html) in a browser. Press `S` for speaker notes and `O` for overview.
+- **Slides:** ▶️ **[present online](https://baluragala.github.io/agentic-rag-and-memory-systems/slides/)** (or open [`slides/index.html`](slides/index.html) locally). Press `F` for fullscreen, `S` for speaker notes, `O` for overview.
 - **Instructor guide:** [`teaching/instructor_guide.md`](teaching/instructor_guide.md) covers run of show, expected outputs, troubleshooting and discussion prompts.
 - **Executed reference copies:** `reference_runs/openai/` and `reference_runs/gemini/` hold real outputs, for offline walkthroughs.
 
