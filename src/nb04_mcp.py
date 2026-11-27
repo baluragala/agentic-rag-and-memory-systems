@@ -1,18 +1,17 @@
-# TITLE: 03 · Model Context Protocol — memory and tools as a standard, pluggable server
+# TITLE: 04 · MCP overview — memory and tools as standard, pluggable servers
 # PACKAGES: "openai>=1.40" numpy "mcp>=2,<3"
 #%% md
-# 03 · Model Context Protocol (MCP)
+# 04 · Model Context Protocol (MCP): overview + demo
 
-**Session block 3 of 4 · ~48 min**
+**Session block 4 of 4 · ~15 min** (agenda: *MCP overview*, conceptual). In class, the **instructor runs this notebook as a demo** while explaining the concepts. Learners repeat it hands-on as a **take-home lab** (~45 min).
 
-| Part | Topic | Time |
-|---|---|---|
-| 0 | Setup | 3 min |
-| 1 | Why MCP: the N×M integration problem | 7 min |
-| 2 | **Build** an MCP memory server (tools, resources, prompts) | 12 min |
-| 3 | **Connect** to it: in-process, then over stdio like a real host | 8 min |
-| 4 | **Demo:** an OpenAI/Gemini agent using MCP memory across sessions | 13 min |
-| 5 | Plugging the same server into Claude Desktop / Cursor / VS Code | 5 min |
+| Part | Topic | In class (15 min) | Take-home |
+|---|---|---|---|
+| 1 | Why MCP: the N×M integration problem; hosts, clients, servers; tools, resources, prompts | ✅ 5 min (slides) | read |
+| 2 | Tour of an MCP memory server | ✅ 3 min (scroll through) | write it yourself |
+| 3 | Connect: in-process, then over stdio like a real host | ✅ 2 min (run) | ✅ |
+| 4 | **Demo:** an OpenAI/Gemini agent using MCP memory across sessions | ✅ 5 min (run) | ✅ + switch providers |
+| 5 | The same server in Claude Desktop / Cursor / VS Code; further reading | mention | ✅ |
 
 In Notebook 02, memory was Python objects in *this* notebook. Only this agent could use them, and the integration was hand-written. MCP turns memory (and any tool) into a **server** that *any* MCP-capable agent can discover and use over a standard protocol.
 
@@ -317,7 +316,14 @@ To serve it **remotely** to many agents, change one line: `mcp.run("streamable-h
 
 > ⚠️ **Security checklist for memory servers:** least-privilege tools (read-only SQL), validate inputs, never return secrets, authenticate HTTP servers, and remember that **anything stored in memory can later be injected into a prompt**. Treat stored memory as untrusted input.
 
-### 🏋️ Exercises
+### 📚 Additional reading
+* [What is the Model Context Protocol (MCP)?](https://modelcontextprotocol.io/docs/getting-started/intro): official introduction
+* [Model Context Protocol on GitHub](https://github.com/modelcontextprotocol): spec, SDKs, reference servers
+* [MCP in LangChain](https://docs.langchain.com/oss/python/langchain/mcp): use MCP tools inside LangChain agents
+* [Hugging Face MCP Server](https://huggingface.co/docs/hub/hf-mcp-server): a production MCP server you can connect to
+* [Hugging Face MCP Course](https://huggingface.co/learn/mcp-course): a free, deeper course
+
+### 🏋️ Take-home exercises
 1. **`forget_fact(subject, attribute)`**: add the tool, restart, and ask the agent to forget your office. Did it call the tool without any agent code changes?
 2. **Resource-first context.** Instead of letting the model call `recall_facts`, have the *host* read `memory://facts` and put it in the system prompt. Compare tool calls and latency.
 3. **Semantic episode search.** Replace keyword overlap in `search_episodes` with embeddings. What new dependency does the server now have, and who pays for it?

@@ -3,17 +3,16 @@
 #%% md
 # 01 · Agentic RAG: from static retrieval to a reason–retrieve loop
 
-**Session block 1 of 4 · ~65 min**
+**Session block 1 of 4 · ~90 min** (agenda: *Introduce agentic RAG* 10 · *Reasoning-driven retrieval* 30 · *Query reformulation & multi-hop* 30 · *Evidence selection* 20)
 
-| Part | Topic | Time |
-|---|---|---|
-| 0 | Setup: pick **OpenAI** or **Gemini** | 5 min |
-| 1 | Static RAG and where it breaks | 12 min |
-| 2 | The **reason–retrieve loop**, by hand | 15 min |
-| 3 | **Query reformulation**: rewrite, multi-query, HyDE, decomposition | 12 min |
-| 4 | **Multi-hop** retrieval with a tool-calling agent | 10 min |
-| 5 | **Evidence selection**: keep only what helps | 8 min |
-| 6 | Scoreboard: static vs agentic | 3 min |
+| Part | Topic | Agenda item | Time |
+|---|---|---|---|
+| 0–1 | Setup, then **static vs agentic** retrieval: where static RAG breaks | Introduce agentic RAG (conceptual) | 10 min |
+| 2 | Build the **reason → retrieve loop** | Reasoning-driven retrieval (demo + guided coding) | 30 min |
+| 3 | **Query reformulation**: rewrite, multi-query, HyDE, decomposition | Query reformulation & multi-hop (guided coding) | 15 min |
+| 4 | **Multi-hop** retrieval with a tool-calling agent | Query reformulation & multi-hop (guided coding) | 15 min |
+| 5 | **Evidence selection**: filter and rank | Evidence selection (guided analysis + practice) | 15 min |
+| 6 | Scoreboard: static vs agentic | Evidence selection | 5 min |
 
 **The scenario.** *Nimbus Labs* is a fictional SaaS company. Its internal handbook (24 short documents) covers people, teams, services, incidents, customers and policies. The facts you need are **spread across documents**, so a question like *"Who manages the team that owns the service that caused INC-2291?"* takes three lookups in a row.
 

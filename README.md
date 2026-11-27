@@ -3,12 +3,16 @@
 Four Google Colab notebooks, a slide deck, and an instructor guide. Every notebook runs with
 **either OpenAI or Gemini**: pick one in the first cell, with no other changes.
 
-| # | Notebook | Course segment | Time |
+Built to the learner agenda *C9-W2-S1 · Agentic RAG and Memory Systems* (180 min), covering all 9 agenda items,
+7 learning objectives and 5 conclusions.
+
+| # | Notebook | Agenda items | Time |
 |---|---|---|---|
-| 01 | [`01_agentic_rag.ipynb`](notebooks/01_agentic_rag.ipynb) [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/baluragala/agentic-rag-and-memory-systems/blob/main/notebooks/01_agentic_rag.ipynb) | Agentic RAG: static → agentic, reason–retrieve loop, query reformulation & multi-hop, evidence selection | ~65 min |
-| 02 | [`02_agent_memory.ipynb`](notebooks/02_agent_memory.ipynb) [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/baluragala/agentic-rag-and-memory-systems/blob/main/notebooks/02_agent_memory.ipynb) | Types of agent memory: short/long-term, episodic/semantic/procedural, vector & tool memory | ~50 min |
-| 03 | [`03_mcp.ipynb`](notebooks/03_mcp.ipynb) [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/baluragala/agentic-rag-and-memory-systems/blob/main/notebooks/03_mcp.ipynb) | Model Context Protocol: build an MCP memory server, demo with an LLM agent | ~48 min |
-| 04 | [`04_memory_selection.ipynb`](notebooks/04_memory_selection.ipynb) [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/baluragala/agentic-rag-and-memory-systems/blob/main/notebooks/04_memory_selection.ipynb) | Memory selection (routing), write policy, capstone copilot | ~15 min + capstone |
+| 01 | [`01_agentic_rag.ipynb`](notebooks/01_agentic_rag.ipynb) [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/baluragala/agentic-rag-and-memory-systems/blob/main/notebooks/01_agentic_rag.ipynb) | Introduce agentic RAG (10) · Reasoning-driven retrieval (30) · Query reformulation & multi-hop (30) · Evidence selection (20) | 90 min |
+| 02 | [`02_agent_memory.ipynb`](notebooks/02_agent_memory.ipynb) [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/baluragala/agentic-rag-and-memory-systems/blob/main/notebooks/02_agent_memory.ipynb) | Memory systems: short- vs long-term, episodic/semantic/procedural (25) · Vector & tool memory (25) | 50 min |
+| 03 | [`03_memory_selection_full_agent.ipynb`](notebooks/03_memory_selection_full_agent.ipynb) [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/baluragala/agentic-rag-and-memory-systems/blob/main/notebooks/03_memory_selection_full_agent.ipynb) | Memory selection & integration: build the full agent (planning + retrieval + memory) (20) | 20 min |
+| 04 | [`04_mcp.ipynb`](notebooks/04_mcp.ipynb) [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/baluragala/agentic-rag-and-memory-systems/blob/main/notebooks/04_mcp.ipynb) | MCP overview (15): instructor demo in class, take-home lab for learners | 15 min |
+| — | slides | Wrap-up: conclusions, readings, Q&A (5) | 5 min |
 
 - **Slides:** ▶️ **[present online](https://baluragala.github.io/agentic-rag-and-memory-systems/slides/)** (or open [`slides/index.html`](slides/index.html) locally). Press `F` for fullscreen, `S` for speaker notes, `O` for overview.
 - **Instructor guide:** [`teaching/instructor_guide.md`](teaching/instructor_guide.md) covers run of show, expected outputs, troubleshooting and discussion prompts.
@@ -37,15 +41,15 @@ from run to run. These are the numbers from the committed runs:
 
 | Notebook 01 scoreboard (6 questions) | OpenAI accuracy · LLM calls | Gemini accuracy · LLM calls |
 |---|---|---|
-| Static RAG (k=3) | 4/6 · 6 | 4/6 · 6 |
-| Reason–retrieve loop | 6/6 · 32 | 6/6 · 39 |
-| Tool-calling agent | 6/6 · 18 | 6/6 · 24 |
+| Static RAG (k=3) | 4/6 · 6 | 2/6 · 6 |
+| Reason–retrieve loop | 6/6 · 30 | 6/6 · 39 |
+| Tool-calling agent | 6/6 · 17 | 6/6 · 23 |
 
-| Notebook 04 routing | OpenAI | Gemini |
+| Notebook 03 routing | OpenAI | Gemini |
 |---|---|---|
 | Keyword rules, on the paraphrased set | 1/6 | 1/6 |
 | LLM router, on the paraphrased set | 5/6 | 6/6 |
-| Context tokens: consult-everything vs LLM router | 3,939 vs 1,177 | 3,945 vs 973 |
+| Context tokens: consult-everything vs LLM router | 3,939 vs 1,036 | 3,945 vs 973 |
 
 ## Repository layout
 ```

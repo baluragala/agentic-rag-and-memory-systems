@@ -69,21 +69,39 @@ svg text{font-family:Inter,system-ui,sans-serif}
   <h1>Agentic RAG<br>&amp; Memory Systems</h1>
   <p class="sub">From retrieving <em>before</em> thinking → to retrieving, remembering and choosing <em>while</em> thinking</p>
   <p class="small" style="margin-top:1.4em">4 Colab notebooks · works with <b>OpenAI</b> or <b>Gemini</b> · one fictional company: <b>Nimbus Labs</b></p>
-  <aside class="notes">Welcome. Today is hands-on: 4 notebooks, each running in Colab with either an OpenAI or a Gemini key. Ask everyone to open Notebook 01 and add their key to Colab Secrets while you do the first few slides. Explain that we use one fictional company throughout, so facts carry from notebook to notebook.</aside>
+  <aside class="notes">Welcome. Today is hands-on: 4 notebooks (the fourth, MCP, is an instructor demo plus a take-home lab), each running in Colab with either an OpenAI or a Gemini key. Ask everyone to open Notebook 01 and add their key to Colab Secrets while you do the first few slides. Explain that we use one fictional company throughout, so facts carry from notebook to notebook.</aside>
 </section>
 
 <section>
-  <h2>Today's plan</h2>
+  <h2>Today's plan · 180 min</h2>
   <table class="agenda">
-    <tr><th>Time</th><th>Block</th><th>Notebook</th></tr>
-    <tr><td>0:00–0:10</td><td>Setup + why agents need better retrieval &amp; memory</td><td>—</td></tr>
-    <tr><td>0:10–1:15</td><td><b>Agentic RAG</b>: static → reason–retrieve loop, reformulation, multi-hop, evidence selection</td><td>01</td></tr>
-    <tr><td>1:15–1:25</td><td><i>Break</i></td><td></td></tr>
-    <tr><td>1:25–2:10</td><td><b>Types of agent memory</b>: short-term, semantic, episodic, procedural, vector vs tool</td><td>02</td></tr>
-    <tr><td>2:10–2:45</td><td><b>Model Context Protocol</b>: build &amp; use an MCP memory server</td><td>03</td></tr>
-    <tr><td>2:45–3:00</td><td><b>Memory selection</b> + capstone + wrap-up</td><td>04</td></tr>
+    <tr><th>Time</th><th>Agenda item</th><th>Mode</th><th>Notebook</th></tr>
+    <tr><td>0:00–0:10</td><td><b>Introduce agentic RAG</b>: static vs agentic retrieval</td><td>Conceptual</td><td>01 · Parts 0–1</td></tr>
+    <tr><td>0:10–0:40</td><td><b>Reasoning-driven retrieval</b>: build the reason → retrieve loop</td><td>Demo + guided coding</td><td>01 · Part 2</td></tr>
+    <tr><td>0:40–1:10</td><td><b>Query reformulation &amp; multi-hop</b>: improve retrieval depth</td><td>Guided coding</td><td>01 · Parts 3–4</td></tr>
+    <tr><td>1:10–1:30</td><td><b>Evidence selection</b>: filter and rank evidence</td><td>Guided analysis + practice</td><td>01 · Parts 5–6</td></tr>
+    <tr><td>1:30–1:55</td><td><b>Memory systems</b>: short-term vs long-term memory</td><td>Demonstration</td><td>02 · Parts 0–2</td></tr>
+    <tr><td>1:55–2:20</td><td><b>Vector &amp; tool memory</b>: implement memory systems</td><td>Guided coding</td><td>02 · Parts 3–4</td></tr>
+    <tr><td>2:20–2:40</td><td><b>Memory selection &amp; integration</b>: build the full agent</td><td>Guided model building</td><td>03</td></tr>
+    <tr><td>2:40–2:55</td><td><b>MCP overview</b>: conceptual understanding</td><td>Conceptual + demo</td><td>04 (demo)</td></tr>
+    <tr><td>2:55–3:00</td><td><b>Wrap-up</b>: summary and Q&amp;A</td><td>Q&amp;A</td><td>—</td></tr>
   </table>
-  <aside class="notes">The block times follow the course segments: Agentic RAG about 65 minutes, Agent Memory 50, MCP 48, Memory Selection 15. I've tightened them a little to fit the break. If the room runs slow, Part 3 of Notebook 01 (reformulation comparison) and Part 2 of Notebook 04 (write policy) are the parts you can shorten.</aside>
+  <aside class="notes">This follows the official agenda exactly: 10, 30, 30, 20, 25, 25, 20, 15 and 5 minutes. There's no scheduled break. If you need one, take 5 minutes at 1:30 and shorten the evidence-selection practice. Notebook 04 (MCP) is an instructor demo in class and a take-home lab for learners.</aside>
+</section>
+
+<section>
+  <h2>By the end of today you will be able to…</h2>
+  <ol class="small">
+    <li>Differentiate between <b>static RAG</b> and <b>agentic RAG</b> systems</li>
+    <li>Implement <b>reasoning-driven retrieval loops</b> with <b>query reformulation</b> and <b>multi-hop</b> retrieval</li>
+    <li>Apply <b>evidence selection</b> strategies to improve reasoning quality</li>
+    <li>Design and implement <b>short-term</b> and <b>long-term</b> memory systems for agents</li>
+    <li>Integrate <b>vector memory</b> and <b>tool-based memory</b> into agent workflows</li>
+    <li>Build agents that combine <b>planning, retrieval and memory selection</b></li>
+    <li>Explain the role of <b>MCP</b> in enabling composable agent systems</li>
+  </ol>
+  <p class="tiny">Assumes: agent loop, tools, planning, traces · Python · LLM SDKs · embeddings and RAG basics</p>
+  <aside class="notes">These are the seven learning objectives from the learner agenda. Objectives 1–3 are Notebook 01, 4–5 are Notebook 02, 6 is Notebook 03, and 7 is Notebook 04.</aside>
 </section>
 
 <section>
@@ -140,7 +158,7 @@ llm = LLM(PROVIDER)
 
 <!-- ======================= SEGMENT 1: AGENTIC RAG ======================= -->
 <section class="section-title" data-background-color="#14161a">
-  <p class="kicker" style="color:#9cc3ff">Segment 1 · ~65 min · Notebook 01</p>
+  <p class="kicker" style="color:#9cc3ff">Segment 1 · 90 min · Notebook 01</p>
   <h1>Agentic RAG</h1>
   <p>Retrieval as an action inside reasoning, not a fixed preprocessing step</p>
 </section>
@@ -234,7 +252,7 @@ llm = LLM(PROVIDER)
 </section>
 
 <section>
-  <div class="lab"><span class="tag">LAB · 20 min</span>
+  <div class="lab"><span class="tag">LAB · 25 min</span>
     <h2 style="margin-top:.3em">Notebook 01 · Parts 0–2</h2>
     <ol class="small">
       <li>Setup: pick provider, build the index</li>
@@ -318,11 +336,11 @@ for step in range(max_steps):
   <h2>Scoreboard: accuracy is not free</h2>
   <table>
     <tr><th>System</th><th>Accuracy (6 Qs)</th><th>Gold recall</th><th>LLM calls</th><th>Tokens</th></tr>
-    <tr><td>Static RAG (k=3)</td><td class="hl">≈ 4 / 6</td><td>≈ 0.7</td><td>6</td><td>~2k</td></tr>
+    <tr><td>Static RAG (k=3)</td><td class="hl">2–4 / 6</td><td>≈ 0.7</td><td>6</td><td>~2k</td></tr>
     <tr><td>Reason–retrieve loop</td><td class="ok">6 / 6</td><td>≈ 0.85</td><td>~30</td><td>~9k</td></tr>
     <tr><td>Tool-calling agent</td><td class="ok">6 / 6</td><td>≈ 0.9</td><td>~18</td><td>~8k</td></tr>
   </table>
-  <p class="tiny">Representative run (gpt-5.4-mini). Your numbers will vary a little by model. Run Part 6 to get your own.</p>
+  <p class="tiny">Range across our OpenAI and Gemini reference runs; calls/tokens from gpt-5.4-mini. Run Part 6 to get your own.</p>
   <div class="cols" style="margin-top:.6em">
     <div class="card"><b>Use static RAG when…</b>questions are single lookups, latency and cost are tight</div>
     <div class="card g"><b>Go agentic when…</b>answers need following references, comparisons, or wording rarely matches the docs</div>
@@ -331,7 +349,7 @@ for step in range(max_steps):
 </section>
 
 <section>
-  <div class="lab"><span class="tag">LAB · 25 min</span>
+  <div class="lab"><span class="tag">LAB · 40 min</span>
     <h2 style="margin-top:.3em">Notebook 01 · Parts 3–6</h2>
     <ol class="small">
       <li>Compare rewrite / multi-query / HyDE / decomposition on gold recall</li>
@@ -341,12 +359,12 @@ for step in range(max_steps):
     </ol>
     <p class="small">Early finishers: Exercise 3, route 1-hop questions to static RAG and re-score cost.</p>
   </div>
-  <aside class="notes">After this lab, take the 10-minute break.</aside>
+  <aside class="notes">Parts 3–4 are the 30-minute reformulation and multi-hop block. Parts 5–6 are the 20-minute evidence-selection block. Spend the practice time on min_score and max_tokens.</aside>
 </section>
 
 <!-- ======================= SEGMENT 2: MEMORY ======================= -->
 <section class="section-title" data-background-color="#14161a">
-  <p class="kicker" style="color:#9cc3ff">Segment 2 · ~50 min · Notebook 02</p>
+  <p class="kicker" style="color:#9cc3ff">Segment 2 · 50 min · Notebook 02</p>
   <h1>Types of Agent Memory</h1>
   <p>Without memory, every call starts from zero</p>
 </section>
@@ -436,7 +454,7 @@ class ShortTermMemory:
 </section>
 
 <section>
-  <div class="lab"><span class="tag">LAB · 35 min</span>
+  <div class="lab"><span class="tag">LAB · 25 min (memory) + 25 min (vector &amp; tool)</span>
     <h2 style="margin-top:.3em">Notebook 02 · all parts</h2>
     <ol class="small">
       <li>Short-term: window vs summary. Then shrink <code>max_tokens</code> until the summary fails</li>
@@ -450,10 +468,97 @@ class ShortTermMemory:
   <aside class="notes">Part 4 is the payoff: a new MemoryAgent object, loaded from disk with empty short-term memory, still knows Kavya and recalls the ledger-sync lesson.</aside>
 </section>
 
-<!-- ======================= SEGMENT 3: MCP ======================= -->
+<!-- ======================= SEGMENT 3: SELECTION & FULL AGENT ======================= -->
 <section class="section-title" data-background-color="#14161a">
-  <p class="kicker" style="color:#9cc3ff">Segment 3 · ~48 min · Notebook 03</p>
-  <h1>Model Context Protocol</h1>
+  <p class="kicker" style="color:#9cc3ff">Segment 3 · 20 min · Notebook 03 · guided model building</p>
+  <h1>Memory Selection &amp; Integration</h1>
+  <p>Which memory should the agent read <i>right now</i>, and how do planning, retrieval and memory fit into one agent?</p>
+</section>
+
+<section>
+  <h2>Memory selection is a routing problem</h2>
+  <div class="cols">
+    <svg viewBox="0 0 460 380" width="100%">
+      <defs><marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#14161a"/></marker></defs>
+      <g font-size="18" font-weight="700">
+        <rect x="10" y="160" width="90" height="60" rx="8" fill="#eef0f3" stroke="#14161a" stroke-width="3"/><text x="55" y="196" text-anchor="middle">query</text>
+        <rect x="140" y="150" width="110" height="80" rx="40" fill="#fff1d6" stroke="#8a5a00" stroke-width="3"/><text x="195" y="196" text-anchor="middle">ROUTER</text>
+        <path d="M100 190H135" stroke="#14161a" stroke-width="3" marker-end="url(#ar3)"/>
+        <g fill="#e3eefa" stroke="#0b5cad" stroke-width="2">
+          <rect x="300" y="10" width="150" height="44" rx="6"/><rect x="300" y="72" width="150" height="44" rx="6"/><rect x="300" y="134" width="150" height="44" rx="6"/>
+          <rect x="300" y="196" width="150" height="44" rx="6"/><rect x="300" y="258" width="150" height="44" rx="6"/><rect x="300" y="320" width="150" height="44" rx="6"/>
+        </g>
+        <g font-size="16" text-anchor="middle"><text x="375" y="38">short_term</text><text x="375" y="100">semantic</text><text x="375" y="162">episodic</text><text x="375" y="224">knowledge_base</text><text x="375" y="286">tickets_sql</text><text x="375" y="348">none</text></g>
+        <g stroke="#14161a" stroke-width="2"><path d="M250 180L298 32M250 185L298 94M250 188L298 156M250 192L298 218M250 196L298 280M250 200L298 342"/></g>
+      </g>
+    </svg>
+    <div class="small">
+      <table>
+        <tr><th>Strategy</th><th>Recall</th><th>Context</th><th>Cost</th></tr>
+        <tr><td>Consult everything</td><td class="ok">1.0</td><td class="hl">huge</td><td>fetch cost every turn</td></tr>
+        <tr><td>Keyword rules</td><td>perfect on the set they were written for · <span class="hl">≈1/6 on paraphrases</span></td><td>small</td><td>free</td></tr>
+        <tr><td>LLM router</td><td>high · <span class="ok">≈5/6 on paraphrases</span></td><td>small</td><td>1 small call</td></tr>
+      </table>
+      <p>Production: a <b>cascade</b>. Rules for obvious cases, the LLM router for the rest, and a fallback to broader retrieval on low confidence.</p>
+    </div>
+  </div>
+  <aside class="notes">Querying every source has perfect recall, but it is exactly the evidence-selection problem from Segment 1 again: more context, more noise, more cost. In the notebook learners measure exact-match and recall on 12 labelled queries, plus the context tokens each router loads. Keyword rules fail in amusing ways: "Thanks, that's all" contains "I"-style pronouns that trigger semantic memory.</aside>
+</section>
+
+<section>
+  <h2>The other half: the write policy</h2>
+  <table>
+    <tr><th>User message</th><th>Store as</th></tr>
+    <tr><td>"I've switched to the Berlin office from next week."</td><td class="ok">semantic</td></tr>
+    <tr><td>"Resolved: payout-api 502s were a bad TLS cert; rotating it fixed it."</td><td class="ok">episodic</td></tr>
+    <tr><td>"What's the weather like?" · "What does ledger-sync do?"</td><td>none</td></tr>
+    <tr><td>"Always show me the SQL you ran."</td><td style="color:var(--d);font-weight:800">procedural?</td></tr>
+  </table>
+  <p class="small" style="margin-top:.6em">Store everything → memory floods → routing and recall get <i>worse</i>. Gate the writes.</p>
+  <aside class="notes">The last row is a deliberate discussion prompt: it's a preference about behaviour, so it arguably belongs in procedural memory, not semantic. Learners extend the write prompt with a procedural option.</aside>
+</section>
+
+<section>
+  <h2>The full agent: plan → select → retrieve → remember</h2>
+  <svg viewBox="0 0 1000 170" width="100%">
+    <defs><marker id="ar4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#14161a"/></marker></defs>
+    <g font-size="18" font-weight="700" text-anchor="middle">
+      <rect x="5" y="40" width="110" height="60" rx="8" fill="#eef0f3" stroke="#14161a" stroke-width="3"/><text x="60" y="77">user msg</text>
+      <rect x="150" y="40" width="130" height="60" rx="8" fill="#fff1d6" stroke="#8a5a00" stroke-width="3"/><text x="215" y="68">PLAN</text><text x="215" y="90" font-size="13">1–4 steps</text>
+      <rect x="315" y="40" width="190" height="60" rx="8" fill="#e3eefa" stroke="#0b5cad" stroke-width="3"/><text x="410" y="68">per step: SELECT</text><text x="410" y="90" font-size="13">memory → RETRIEVE → note</text>
+      <rect x="540" y="40" width="120" height="60" rx="8" fill="#eef0f3" stroke="#14161a" stroke-width="3"/><text x="600" y="77">ANSWER</text>
+      <rect x="695" y="40" width="120" height="60" rx="8" fill="#e2f3e8" stroke="#1b7a3d" stroke-width="3"/><text x="755" y="77">WRITE?</text>
+      <path d="M115 70H145" stroke="#14161a" stroke-width="3" marker-end="url(#ar4)"/><path d="M280 70H310" stroke="#14161a" stroke-width="3" marker-end="url(#ar4)"/><path d="M505 70H535" stroke="#14161a" stroke-width="3" marker-end="url(#ar4)"/><path d="M660 70H690" stroke="#14161a" stroke-width="3" marker-end="url(#ar4)"/>
+      <path d="M815 70H880V140H215V105" fill="none" stroke="#1b7a3d" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ar4)"/>
+      <text x="550" y="162" font-size="15" fill="#1b7a3d">episodes + profile + rules inform the next plan</text>
+    </g>
+  </svg>
+  <ol class="small">
+    <li>"Who manages the team that owns the service that caused INC-2291, and is that <b>my</b> team?" → <b>knowledge_base</b> steps (multi-hop) + <b>pinned</b> profile</li>
+    <li>"ledger-sync slow again; what fixed it last time, and how many SEV-2s since October?" → 🧠 <b>episodic</b> recall + <b>tickets_sql</b> step</li>
+    <li>"Resolved: missing index on pg-ledger…" → no lookups · 💾 <b>write</b> episodic</li>
+    <li>"Slow AGAIN: what to check, and who approves a Friday deploy?" → recall now includes turn 3's lesson + <b>knowledge_base</b> policy step</li>
+  </ol>
+  <aside class="notes">This is the "build agents that combine planning, retrieval and memory selection" objective. The planner is a multi-step memory router. Memory informs the plan (episodic lessons and profile are recalled before planning), and the outcome is written back. Turn 4 is the payoff: the lesson written in turn 3 shapes the plan in turn 4. Models plan differently: Gemini often skips an explicit episodic step because the lesson was already recalled during planning. Point that out as a feature, not a bug.</aside>
+</section>
+
+<section>
+  <div class="lab"><span class="tag">LAB · 12 min · guided model building</span>
+    <h2 style="margin-top:.3em">Notebook 03</h2>
+    <ol class="small">
+      <li>Compare the three routers. Look at the ⚠️ disagreement rows</li>
+      <li>Run the write-policy cell. Add a <code>procedural</code> option</li>
+      <li>Build the full agent: read each 🧠 recall, 📋 plan, ✔ step and 💾 write</li>
+    </ol>
+    <p class="small">Take-home: capstone extensions (replan on failure · score it · swap in MCP)</p>
+  </div>
+  <aside class="notes">If time is short, skip straight to the capstone cell. It is self-contained.</aside>
+</section>
+
+<!-- ======================= SEGMENT 4: MCP OVERVIEW ======================= -->
+<section class="section-title" data-background-color="#14161a">
+  <p class="kicker" style="color:#9cc3ff">Segment 4 · 15 min · conceptual + instructor demo (Notebook 04)</p>
+  <h1>MCP Overview</h1>
   <p>Memory and tools as standard, pluggable servers</p>
 </section>
 
@@ -481,7 +586,7 @@ class ShortTermMemory:
     </g>
   </svg>
   <p class="small">Write a memory server <b>once</b>, and every MCP host (Claude Desktop, Cursor, VS Code, <i>your agent</i>) can use it.</p>
-  <aside class="notes">MCP is to agent tools what USB or LSP is to devices and editors: one interface on each side. Our memory from Notebook 02 only worked inside one notebook. After this segment it's a server any agent can use.</aside>
+  <aside class="notes">MCP is to agent tools what USB or LSP is to devices and editors: one interface on each side. Our memory from Notebook 02 only worked inside one notebook. After this segment it's a server any agent can use, including the full agent we just built.</aside>
 </section>
 
 <section>
@@ -603,108 +708,37 @@ async with Client(SERVER) as client:     # stdio subprocess
 </section>
 
 <section>
-  <div class="lab"><span class="tag">LAB · 30 min</span>
-    <h2 style="margin-top:.3em">Notebook 03 · all parts</h2>
-    <ol class="small">
-      <li>Write the server with <code>%%writefile</code></li>
-      <li>Connect in-process: list tools, resources and prompts; call tools</li>
-      <li>Connect over <b>stdio</b>. Try the <code>DROP TABLE</code> and see it refused</li>
-      <li>Run Session 1 → Session 2. The agent remembers across processes</li>
-      <li>🧪 Switch provider and re-run Session 2 only</li>
-      <li>Exercise: add <code>forget_fact</code> and use it with no agent changes</li>
-    </ol>
+  <div class="lab"><span class="tag">DEMO · 5 min, then TAKE-HOME</span>
+    <h2 style="margin-top:.3em">Notebook 04 · MCP</h2>
+    <p class="small"><b>In class (instructor runs it):</b> list the server's tools, resources and prompts → stdio connection refuses <code>DROP TABLE</code> → Session 1 stores facts → Session 2, a new process, remembers them</p>
+    <p class="small"><b>Take-home (~45 min):</b> write the server yourself · switch provider and re-run Session 2 · add <code>forget_fact</code> without changing the agent · connect it to Claude Desktop, Cursor or VS Code</p>
   </div>
-  <aside class="notes">If anyone gets an async error, they probably ran a cell in plain Python rather than Jupyter. Top-level await works in Colab and Jupyter.</aside>
-</section>
-
-<!-- ======================= SEGMENT 4: SELECTION ======================= -->
-<section class="section-title" data-background-color="#14161a">
-  <p class="kicker" style="color:#9cc3ff">Segment 4 · ~15 min · Notebook 04</p>
-  <h1>Memory Selection</h1>
-  <p>Which memory should the agent read <i>right now</i>?</p>
-</section>
-
-<section>
-  <h2>Memory selection is a routing problem</h2>
-  <div class="cols">
-    <svg viewBox="0 0 460 380" width="100%">
-      <defs><marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#14161a"/></marker></defs>
-      <g font-size="18" font-weight="700">
-        <rect x="10" y="160" width="90" height="60" rx="8" fill="#eef0f3" stroke="#14161a" stroke-width="3"/><text x="55" y="196" text-anchor="middle">query</text>
-        <rect x="140" y="150" width="110" height="80" rx="40" fill="#fff1d6" stroke="#8a5a00" stroke-width="3"/><text x="195" y="196" text-anchor="middle">ROUTER</text>
-        <path d="M100 190H135" stroke="#14161a" stroke-width="3" marker-end="url(#ar3)"/>
-        <g fill="#e3eefa" stroke="#0b5cad" stroke-width="2">
-          <rect x="300" y="10" width="150" height="44" rx="6"/><rect x="300" y="72" width="150" height="44" rx="6"/><rect x="300" y="134" width="150" height="44" rx="6"/>
-          <rect x="300" y="196" width="150" height="44" rx="6"/><rect x="300" y="258" width="150" height="44" rx="6"/><rect x="300" y="320" width="150" height="44" rx="6"/>
-        </g>
-        <g font-size="16" text-anchor="middle"><text x="375" y="38">short_term</text><text x="375" y="100">semantic</text><text x="375" y="162">episodic</text><text x="375" y="224">knowledge_base</text><text x="375" y="286">tickets_sql</text><text x="375" y="348">none</text></g>
-        <g stroke="#14161a" stroke-width="2"><path d="M250 180L298 32M250 185L298 94M250 188L298 156M250 192L298 218M250 196L298 280M250 200L298 342"/></g>
-      </g>
-    </svg>
-    <div class="small">
-      <table>
-        <tr><th>Strategy</th><th>Recall</th><th>Context</th><th>Cost</th></tr>
-        <tr><td>Consult everything</td><td class="ok">1.0</td><td class="hl">huge</td><td>fetch cost every turn</td></tr>
-        <tr><td>Keyword rules</td><td>perfect on the set they were written for · <span class="hl">≈1/6 on paraphrases</span></td><td>small</td><td>free</td></tr>
-        <tr><td>LLM router</td><td>high · <span class="ok">≈5/6 on paraphrases</span></td><td>small</td><td>1 small call</td></tr>
-      </table>
-      <p>Production: a <b>cascade</b>. Rules for obvious cases, the LLM router for the rest, and a fallback to broader retrieval on low confidence.</p>
-    </div>
-  </div>
-  <aside class="notes">Querying every source has perfect recall, but it is exactly the evidence-selection problem from Segment 1 again: more context, more noise, more cost. In the notebook learners measure exact-match and recall on 12 labelled queries, plus the context tokens each router loads. Keyword rules fail in amusing ways: "Thanks, that's all" contains "I"-style pronouns that trigger semantic memory.</aside>
-</section>
-
-<section>
-  <h2>The other half: the write policy</h2>
-  <table>
-    <tr><th>User message</th><th>Store as</th></tr>
-    <tr><td>"I've switched to the Berlin office from next week."</td><td class="ok">semantic</td></tr>
-    <tr><td>"Resolved: payout-api 502s were a bad TLS cert; rotating it fixed it."</td><td class="ok">episodic</td></tr>
-    <tr><td>"What's the weather like?" · "What does ledger-sync do?"</td><td>none</td></tr>
-    <tr><td>"Always show me the SQL you ran."</td><td style="color:var(--d);font-weight:800">procedural?</td></tr>
-  </table>
-  <p class="small" style="margin-top:.6em">Store everything → memory floods → routing and recall get <i>worse</i>. Gate the writes.</p>
-  <aside class="notes">The last row is a deliberate discussion prompt: it's a preference about behaviour, so it arguably belongs in procedural memory, not semantic. Learners extend the write prompt with a procedural option.</aside>
-</section>
-
-<section>
-  <h2>Capstone: the Nimbus copilot</h2>
-  <svg viewBox="0 0 1000 150" width="100%">
-    <defs><marker id="ar4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#14161a"/></marker></defs>
-    <g font-size="19" font-weight="700" text-anchor="middle">
-      <rect x="5" y="40" width="130" height="60" rx="8" fill="#eef0f3" stroke="#14161a" stroke-width="3"/><text x="70" y="77">user msg</text>
-      <rect x="175" y="40" width="130" height="60" rx="8" fill="#fff1d6" stroke="#8a5a00" stroke-width="3"/><text x="240" y="77">ROUTE</text>
-      <rect x="345" y="40" width="150" height="60" rx="8" fill="#e3eefa" stroke="#0b5cad" stroke-width="3"/><text x="420" y="68">FETCH</text><text x="420" y="90" font-size="13">KB · SQL · memory</text>
-      <rect x="535" y="40" width="130" height="60" rx="8" fill="#eef0f3" stroke="#14161a" stroke-width="3"/><text x="600" y="77">ANSWER</text>
-      <rect x="705" y="40" width="130" height="60" rx="8" fill="#e2f3e8" stroke="#1b7a3d" stroke-width="3"/><text x="770" y="77">WRITE?</text>
-      <path d="M135 70H170" stroke="#14161a" stroke-width="3" marker-end="url(#ar4)"/><path d="M305 70H340" stroke="#14161a" stroke-width="3" marker-end="url(#ar4)"/><path d="M495 70H530" stroke="#14161a" stroke-width="3" marker-end="url(#ar4)"/><path d="M665 70H700" stroke="#14161a" stroke-width="3" marker-end="url(#ar4)"/>
-      <path d="M835 70H900V130H240V105" fill="none" stroke="#14161a" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ar4)"/>
-      <text x="570" y="145" font-size="15" fill="#4a4f57">next turn sees updated memory</text>
-    </g>
-  </svg>
-  <ol class="small">
-    <li>"Who manages the team that owns the service that caused INC-2291, and is that <b>my</b> team?" → knowledge_base (multi-hop) + <b>pinned</b> profile</li>
-    <li>"ledger-sync slow again; what fixed it last time, and how many SEV-2s since October?" → episodic + tickets_sql</li>
-    <li>"Resolved: missing index on pg-ledger…" → <b>write</b> episodic</li>
-    <li>"Deploy that on Friday, who approves?" → short_term + knowledge_base</li>
-  </ol>
-  <aside class="notes">This brings the whole session together. Turn 1 needs agentic multi-hop retrieval plus semantic memory about the user. Turn 2 needs episodic plus tool memory. Turn 3 is a write. Turn 4 needs short-term memory to resolve "that", plus the deploy policy.</aside>
-</section>
-
-<section>
-  <div class="lab"><span class="tag">LAB · 12 min</span>
-    <h2 style="margin-top:.3em">Notebook 04</h2>
-    <ol class="small">
-      <li>Compare the three routers. Look at the ⚠️ disagreement rows</li>
-      <li>Run the write-policy cell. Add a <code>procedural</code> option</li>
-      <li>Run the capstone conversation and read each 🧭 route and 💾 write</li>
-    </ol>
-    <p class="small">Take-home: capstone extensions 1–3 (confidence fallback · route via MCP · score it)</p>
-  </div>
-  <aside class="notes">If time is short, skip straight to the capstone cell. It is self-contained.</aside>
+  <aside class="notes">MCP is a 15-minute conceptual block in the agenda: about 10 minutes of slides and 5 minutes of live demo. Run the cells yourself. Learners get the full hands-on version as homework.</aside>
 </section>
 
 <!-- ======================= WRAP ======================= -->
+<section>
+  <h2>Conclusions</h2>
+  <div class="cols">
+    <ul class="small">
+      <li>Retrieval in agents is <b>iterative and reasoning-driven</b>, not static</li>
+      <li><b>Evidence quality</b> directly affects reasoning performance</li>
+      <li><b>Memory systems</b> extend agent capabilities beyond context limits</li>
+      <li>Effective agents <b>combine retrieval, memory and planning</b></li>
+      <li><b>Knowledge access</b> is a core pillar of agent intelligence</li>
+    </ul>
+    <table>
+      <tr><th>We showed it with…</th></tr>
+      <tr><td>static 2–4/6 → agentic 6/6 on the same questions</td></tr>
+      <tr><td>the superseded policy: highest similarity, wrong answer</td></tr>
+      <tr><td>a summary that survives the context budget; memory across restarts</td></tr>
+      <tr><td>the full agent: 🧠 recall → 📋 plan → ✔ steps → 💾 write</td></tr>
+      <tr><td>vector, SQL tool, episodic and MCP: many routes to knowledge</td></tr>
+    </table>
+  </div>
+  <aside class="notes">These are the five conclusions from the learner agenda. The right column links each one to the moment in the lab that demonstrated it.</aside>
+</section>
+
 <section>
   <h2>What to remember</h2>
   <table>
@@ -715,16 +749,28 @@ async with Client(SERVER) as client:     # stdio subprocess
     <tr><td><b>Short-term</b></td><td>The context window is working memory. Compact with windows and summaries</td></tr>
     <tr><td><b>Long-term</b></td><td>Semantic = facts · episodic = experiences · procedural = how to behave</td></tr>
     <tr><td><b>Vector vs tool</b></td><td>Fuzzy-by-meaning vs exact-by-structure</td></tr>
+    <tr><td><b>Selection + planning</b></td><td>Plan the steps, read the <i>minimal sufficient</i> memory per step, write only what's worth keeping</td></tr>
     <tr><td><b>MCP</b></td><td>One protocol: any agent ↔ any memory or tool server</td></tr>
-    <tr><td><b>Selection</b></td><td>Read the <i>minimal sufficient</i> memory. Write only what's worth keeping</td></tr>
   </table>
-  <aside class="notes">Close with the through-line: retrieval and memory both stop being fixed plumbing and become decisions the agent makes inside its loop. Point people to the exercises at the end of every notebook for practice.</aside>
+  <aside class="notes">Close with the through-line: retrieval and memory both stop being fixed plumbing and become decisions the agent makes inside its loop.</aside>
+</section>
+
+<section>
+  <h2>Additional reading</h2>
+  <ul class="small">
+    <li><a href="https://modelcontextprotocol.io/docs/getting-started/intro">What is the Model Context Protocol (MCP)?</a>: Model Context Protocol</li>
+    <li><a href="https://github.com/modelcontextprotocol">Model Context Protocol · GitHub</a></li>
+    <li><a href="https://docs.langchain.com/oss/python/langchain/mcp">Model Context Protocol (MCP)</a>: docs by LangChain</li>
+    <li><a href="https://huggingface.co/docs/hub/hf-mcp-server">Hugging Face MCP Server</a></li>
+    <li><a href="https://huggingface.co/learn/mcp-course">Model Context Protocol (MCP) Course</a>: Hugging Face</li>
+  </ul>
+  <p class="tiny">Repo, notebooks and these slides: github.com/baluragala/agentic-rag-and-memory-systems</p>
 </section>
 
 <section class="center">
   <h2>Questions?</h2>
   <p class="small">All four notebooks run in Colab with OpenAI <b>or</b> Gemini. Every notebook ends with exercises.</p>
-  <p class="tiny">01 Agentic RAG · 02 Agent Memory · 03 MCP · 04 Memory Selection + Capstone</p>
+  <p class="tiny">01 Agentic RAG · 02 Agent Memory · 03 Memory Selection &amp; Full Agent · 04 MCP (take-home lab)</p>
 </section>
 
 </div></div>

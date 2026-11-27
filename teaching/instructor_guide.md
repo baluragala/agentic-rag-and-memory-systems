@@ -9,24 +9,23 @@
 
 **Cost:** one full run of all four notebooks makes roughly 200 small LLM calls. On `gpt-5.4-mini` or `gemini-3.5-flash` that is a few US cents per learner.
 
-## Run of show
+## Run of show (matches the learner agenda: 180 min, no scheduled break)
 
-| Clock | Block | Slides | Notebook | Instructor focus |
+| Clock | Agenda item (mode) | Slides | Notebook | Instructor focus |
 |---|---|---|---|---|
-| 0:00 | Opening, setup, Nimbus Labs | 1–4 | 01 · Part 0 | Everyone reaches `smoke test → ready` before you move on |
-| 0:10 | Static RAG and its limits, reason–retrieve loop | 5–9 | — | Draw the loop on the whiteboard |
-| 0:25 | **LAB 1** | 10 | 01 · Parts 0–2 | Ask: "where did the word *ledger-sync* come from?" |
-| 0:45 | Reformulation, tool-calling, evidence selection, scoreboard | 11–14 | — | The superseded-policy trap |
-| 0:55 | **LAB 2** | 15 | 01 · Parts 3–6 | Compare scoreboards across providers in the room |
-| 1:15 | *Break* | | | |
-| 1:25 | Memory types | 16–20 | — | Write policy vs read policy |
-| 1:35 | **LAB 3** | 21 | 02 · all | Part 4 restart demo is the payoff |
-| 2:10 | MCP concepts, server, bridge, hosts | 22–27 | — | Who controls tools, resources and prompts |
-| 2:15 | **LAB 4** (demo-led) | 28 | 03 · all | Switch provider, re-run Session 2 |
-| 2:45 | Memory selection, write policy, capstone | 29–33 | 04 · all | Read the 🧭/💾 lines aloud |
-| 2:57 | Wrap-up | 34–35 | | |
+| 0:00 | **Introduce agentic RAG**: static vs agentic (conceptual, 10) | 1–8 | 01 · Parts 0–1 | Everyone reaches `smoke test → ready`. Show the 3-hop failure |
+| 0:10 | **Reasoning-driven retrieval**: build the reason → retrieve loop (demo + guided coding, 30) | 9–11 | 01 · Part 2 | "Where did the word *ledger-sync* come from?" |
+| 0:40 | **Query reformulation & multi-hop**: improve retrieval depth (guided coding, 30) | 12–13 | 01 · Parts 3–4 | Decomposition vs iterative reformulation |
+| 1:10 | **Evidence selection**: filter and rank (guided analysis + practice, 20) | 14–16 | 01 · Parts 5–6 | The superseded-policy trap; tune `min_score` and `max_tokens` |
+| 1:30 | **Memory systems**: short-term vs long-term (demonstration, 25) | 17–20 | 02 · Parts 0–2 | Write policy vs read policy |
+| 1:55 | **Vector & tool memory**: implement them (guided coding, 25) | 21–22 | 02 · Parts 3–4 | Vector can't aggregate; restart demo |
+| 2:20 | **Memory selection & integration**: build the full agent (guided model building, 20) | 23–27 | 03 | Read 🧠 recall, 📋 plan, ✔ steps, 💾 writes aloud |
+| 2:40 | **MCP overview** (conceptual, 15) | 28–34 | 04 (**you** run it) | Who controls tools, resources and prompts; Session 2 remembers |
+| 2:55 | **Wrap-up**: summary and Q&A (5) | 35–38 | | Conclusions and readings |
 
-**If you're running late**, cut in this order: NB01 Part 3's averaged table (keep the single-question demo), NB02 Part 3's reverse "why" cell, NB04 Part 2.
+Notebook 04 (MCP) is a **demo in class** and a **~45-minute take-home lab** for learners.
+If you need a break, take 5 minutes at 1:30 and trim the evidence-selection practice.
+**If you're running late**, cut in this order: NB01 Part 3's averaged table (keep the single-question demo), NB02 Part 3's reverse "why" cell, NB03 Part 2.
 
 ## What learners should see (and what varies)
 Outputs are not byte-identical between runs or providers. These **patterns** were stable in our reference runs:
@@ -37,8 +36,9 @@ Outputs are not byte-identical between runs or providers. These **patterns** wer
 - **NB01 Part 6 (OpenAI reference):** static 4/6 · reason–retrieve loop 6/6 · tool-calling agent 6/6, with the agentic versions using about 3–6× the LLM calls.
 - **NB02 Part 1:** the `window` strategy can't recall the user's name or team. The `summary` strategy can.
 - **NB02 Part 3:** the vector-memory average is wrong (it only sees 8 of the 14 payout-api rows). The SQL tool returns the exact count and average.
-- **NB03 Session 2:** the agent calls `recall_facts` unprompted and knows Kavya.
-- **NB04:** "consult everything" loads several times more context than the LLM router.
+- **NB03 Part 1:** keyword rules are perfect on the set they were written for, then 1/6 on paraphrases. The LLM router gets 5–6/6.
+- **NB03 Part 3:** turn 4's 🧠 recall includes the lesson written in turn 3, and the answer says a Director or above must approve a Friday deploy.
+- **NB04 Session 2:** the agent calls `recall_facts` unprompted and knows Kavya.
 
 ## Troubleshooting
 | Symptom | Fix |
@@ -47,7 +47,7 @@ Outputs are not byte-identical between runs or providers. These **patterns** wer
 | `429` / quota messages | The runtime retries automatically. On the Gemini free tier, use `LLM("gemini", chat_model="gemini-3.5-flash-lite")` |
 | `ModuleNotFoundError: mcp.server.fastmcp` | Old 1.x tutorial code. The notebooks use SDK 2.x (`from mcp.server.mcpserver import MCPServer`), pinned with `mcp>=2,<3` |
 | `SyntaxError: 'await' outside function` | The code was run as a plain `.py` script. Top-level `await` works only in Jupyter or Colab |
-| NB03 says facts already exist on first run | Re-run the "give the server its ticket data" cell. It deletes the old DB |
+| NB04 says facts already exist on first run | Re-run the "give the server its ticket data" cell. It deletes the old DB |
 | Model names unavailable in your account | Change `PROVIDERS[...]["chat_model"]` in the runtime cell, or pass `chat_model=` to `LLM(...)` |
 
 ## Discussion prompts

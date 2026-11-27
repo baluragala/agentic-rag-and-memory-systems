@@ -3,15 +3,14 @@
 #%% md
 # 02 · Types of agent memory
 
-**Session block 2 of 4 · ~50 min**
+**Session block 2 of 4 · ~50 min** (agenda: *Memory systems* 25 · *Vector & tool memory* 25)
 
-| Part | Topic | Time |
-|---|---|---|
-| 0 | Setup | 3 min |
-| 1 | **Short-term memory**: the context window as working memory | 12 min |
-| 2 | **Long-term memory**: semantic, episodic, procedural | 20 min |
-| 3 | **Vector memory vs tool memory**: matching access to data shape | 10 min |
-| 4 | Putting it together: an agent that remembers you across sessions | 5 min |
+| Part | Topic | Agenda item | Time |
+|---|---|---|---|
+| 0–1 | Setup, then **short-term memory**: the context window as working memory | Memory systems (demonstration) | 12 min |
+| 2 | **Long-term memory**: semantic, episodic, procedural | Memory systems (demonstration) | 13 min |
+| 3 | **Vector memory vs tool memory**: implement both | Vector & tool memory (guided coding) | 18 min |
+| 4 | Persist it: an agent that remembers you across sessions | Vector & tool memory (guided coding) | 7 min |
 
 Without memory, every call to an LLM starts from zero. The model only knows what's in the prompt *right now*. Memory is what we choose to put back into that prompt, and where it comes from.
 
@@ -376,7 +375,7 @@ print("\nS2:", agent2.chat("Morning! ledger-sync reconciliation looks slow. Remi
 * **Long-term memory** = what you choose to put back in:
   **semantic** (facts, upserted), **episodic** (experiences, recalled by similarity), **procedural** (rules that change behaviour).
 * **Vector vs tool** is about **access semantics**: fuzzy versus exact.
-* Every memory has a **write policy** (what is worth storing?) and a **read policy** (what is worth recalling *now*?). Notebook 04 is about the read side.
+* Every memory has a **write policy** (what is worth storing?) and a **read policy** (what is worth recalling *now*?). Notebook 03 is about the read side, and about wiring memory into a planning agent.
 
 ### 🏋️ Exercises
 1. **Forgetting.** Add a `ttl_days` to episodes and skip expired ones in `recall`. Why might an agent *want* to forget?

@@ -1,16 +1,16 @@
-# TITLE: 04 · Memory selection — routing each query to the right memory (+ capstone)
+# TITLE: 03 · Memory selection & integration — build the full agent (planning + retrieval + memory)
 # PACKAGES: "openai>=1.40" numpy
 #%% md
-# 04 · Memory selection: which memory should the agent consult?
+# 03 · Memory selection & integration: build the full agent
 
-**Session block 4 of 4 · ~15 min core + capstone**
+**Session block 3 of 4 · ~20 min** (agenda: *Memory selection & integration · build full agent*, guided model building)
 
 | Part | Topic | Time |
 |---|---|---|
-| 0 | Setup and the memory sources | 3 min |
-| 1 | Three routing strategies, measured | 7 min |
-| 2 | The write side: what is worth remembering? | 3 min |
-| 3 | **Capstone:** the Nimbus copilot (agentic RAG + memory + routing) | 7 min+ |
+| 0 | Setup and the six memory sources | 2 min |
+| 1 | **Memory selection**: three routing strategies, measured | 6 min |
+| 2 | The write side: what is worth remembering? | 2 min |
+| 3 | **Build the full agent**: plan → select memory → retrieve → answer → remember | 10 min |
 
 By now our agent has **six** places it could look. Querying all of them on every turn is slow, expensive, and **adds noise** to the context (remember evidence selection in Notebook 01). Memory selection is a **routing problem**: given the query and the conversation so far, pick the source(s) to read.
 
@@ -25,7 +25,7 @@ By now our agent has **six** places it could look. Querying all of them on every
 
 #%% setup
 #%% md
-### The memory sources (pre-filled with the state from Notebooks 01–03)
+### The memory sources (pre-filled with the state from Notebooks 01–02)
 
 #%% code
 kb = build_kb_index(llm)
@@ -206,17 +206,29 @@ for msg in ["I've switched to the Berlin office from next week.",
 #%% md
 > 💬 The last message is a **preference about behaviour**. Is it semantic, or should it become a **procedural** rule (Notebook 02)? Extend the prompt with a `procedural` option.
 
-## Part 3 · Capstone: the Nimbus copilot
+## Part 3 · Build the full agent: planning + retrieval + memory selection
 
-Everything from today in one loop:
+The router in Part 1 picks sources for **one** lookup. Real requests often need **several steps in order**. For example, *"what fixed it last time, and how many tickets since then?"* needs an episode first and a ticket count second. So the full agent **plans first**:
 
 ```
-user msg ─► ROUTE (Part 1) ─► FETCH from chosen memories ─► SELECT evidence (NB01) ─► ANSWER ─► WRITE policy (Part 2)
-               │                   └─ knowledge_base uses the agentic multi-hop search (NB01)
-               └─ short-term history is always available (NB02)
+                 ┌──────────── memory informs the plan ────────────┐
+                 │  pinned profile · procedural rules · episodes   │
+                 ▼                                                 │
+user msg ─► PLAN (1–4 steps, each = goal + ONE memory source)      │
+               │                                                   │
+               ▼   for each step:                                  │
+           SELECT memory ─► RETRIEVE (agentic multi-hop KB / SQL / episodes / …) ─► NOTE the result
+               │                (later steps see earlier notes: reformulation across sources)
+               ▼
+           ANSWER from notes ─► WRITE policy (Part 2) ─────────────┘
 ```
 
-**Design choice: pin small memories, route big ones.** The user profile is a handful of lines and matters on almost every turn, so it is **always loaded**, like procedural rules. Routing is for the large or expensive stores: the handbook, tickets and episodes.
+* **Planning** decides the order of work (the planning-agent pattern from earlier sessions).
+* **Memory selection** happens *per step*: the planner is a multi-step router.
+* **Retrieval** for the handbook is Notebook 01's agentic multi-hop search.
+* **Memory integrates with planning in both directions.** Episodic lessons shape the plan, and the outcome is written back as new memory.
+
+**Design choice: pin small memories, route big ones.** The user profile is a handful of lines and matters on almost every turn, so it is **always loaded**, like procedural rules. Planning and routing are for the large or expensive stores: the handbook, tickets and episodes.
 
 #%% code
 SEARCH_TOOL = {"type": "function", "function": {
@@ -238,23 +250,62 @@ def agentic_kb(question, max_steps=5):
             msgs.append({"role": "tool", "tool_call_id": tc.id, "content": "\n".join(f"[{h.id}] {h.text}" for h in hits)})
     return "\n".join(f"[{k}] {v}" for k, v in evidence.items())
 
-class NimbusCopilot:
+# Each memory source becomes an executor the plan can call
+EXECUTORS = dict(FETCH, knowledge_base=agentic_kb)
+PLANNABLE = {k: v for k, v in SOURCES.items() if k != "none"}
+
+PLAN_PROMPT = """You plan how the Nimbus Labs copilot will answer the user's request.
+Each step reads exactly ONE memory source:
+{sources}
+
+Pinned user profile (already known, do NOT plan steps to look it up): {profile}
+Lessons from similar past episodes (may suggest what to check): {lessons}
+Recent conversation:
+{recent}
+
+Request: {request}
+
+Write the SHORTEST plan (0-4 steps) that gathers what is needed, in order. Later steps can use earlier results.
+Each step's goal is about ONE thing. Don't re-fetch what the lessons above already tell you; policies, people and teams live in knowledge_base.
+Return zero steps for small talk, or if the request only reports news/results (it will be stored by the write policy).
+Reply JSON: {{"steps": [{{"goal": "<what to find out>", "source": "<one source name>"}}]}}"""
+
+def make_plan(request: str):
+    lessons = [h.meta["lesson"] for h in ep_store.search(request, k=3) if h.score > 0.3]
+    out = llm.ask(PLAN_PROMPT.format(sources="\n".join(f"- {k}: {v}" for k, v in PLANNABLE.items()),
+                                     profile=fetch_semantic(request), lessons=lessons or "(none)",
+                                     recent=fetch_short_term(request), request=request), json_mode=True)
+    return [s for s in out.get("steps", []) if s.get("source") in EXECUTORS][:4], lessons
+
+class NimbusAgent:
     def __init__(self):
         self.history = list(SHORT_TERM)
 
-    def answer(self, user_msg: str) -> str:
-        sources = route_llm(user_msg)
-        fetchers = dict(FETCH, knowledge_base=agentic_kb)
-        context = {s: fetchers[s](user_msg) for s in sources if s != "none"}
-        print(f"   🧭 route → {sorted(sources)}")
-        system = ("You are the Nimbus Labs copilot. Use the memory context when relevant; say if something is unknown.\n"
-                  f"Pinned user profile (always loaded — small and always relevant): {fetch_semantic(user_msg)}\n\n"
-                  + "\n\n".join(f"### {s} — {SOURCES[s]}\n{c}" for s, c in context.items())
-                  + "\n\nAnswer every part of the question, using each memory section for what it is for.")
+    def run(self, user_msg: str) -> str:
+        # 1. PLAN (memory-informed)
+        plan, lessons = make_plan(user_msg)
+        if lessons:
+            print(f"   🧠 lessons recalled while planning: {lessons}")
+        print(f"   📋 plan: " + (" → ".join(f"[{s['source']}] {s['goal']}" for s in plan) or "(no lookups needed)"))
+        # 2. EXECUTE: select memory per step, retrieve, keep a short note
+        notes = [f"lessons from past episodes: {lessons}"] if lessons else []
+        for i, step in enumerate(plan, 1):
+            query = step["goal"] + (f"\nKnown so far: {' | '.join(notes)}" if notes else "")
+            raw = EXECUTORS[step["source"]](query)
+            note = llm.ask(f"Step goal: {step['goal']}\nRaw result from {step['source']}:\n{raw[:3000]}\n\n"
+                           "State only what answers the goal, in 1-2 sentences with doc/ticket ids if present. "
+                           "Say 'not found' if it isn't there.")
+            notes.append(f"step {len(notes) + 1} ({step['source']}): {note}")
+            print(f"   ✔ step {i} [{step['source']}] {note[:140]}")
+        # 3. ANSWER from the notes, with pinned memory
+        system = ("You are the Nimbus Labs copilot. Answer every part of the request from the step notes; "
+                  "say if something is unknown.\n"
+                  f"Pinned user profile: {fetch_semantic(user_msg)}\n\nStep notes:\n" + ("\n".join(notes) or "(none)"))
         self.history.append({"role": "user", "content": user_msg})
         reply = llm.chat([{"role": "system", "content": system}] + self.history[-8:]).content
         self.history.append({"role": "assistant", "content": reply})
-        SHORT_TERM[:] = self.history                          # keep the short_term fetcher in sync
+        SHORT_TERM[:] = self.history                          # keep short-term memory in sync
+        # 4. WRITE policy: close the loop so the next plan can use it
         w = llm.ask(WRITE_PROMPT.format(msg=user_msg), json_mode=True)
         if w.get("store") == "semantic":
             SEMANTIC[f"note.{len(SEMANTIC)}"] = w["item"]; print(f"   💾 semantic ← {w['item']}")
@@ -264,17 +315,23 @@ class NimbusCopilot:
             print(f"   💾 episodic ← {w['item']}")
         return reply
 
-copilot = NimbusCopilot()
+agent = NimbusAgent()
 for turn in [
     "Who manages the team that owns the service that caused INC-2291 — and is that my team?",
     "ledger-sync is slow again. What fixed it last time, and how many SEV-2 tickets has it had since October 2026?",
     "Resolved: this time it was a missing index on pg-ledger; adding it fixed reconciliation latency.",
-    "If I wanted to deploy that index change on Friday, who could approve it?",
+    "ledger-sync is slow AGAIN. Given everything we've learned, what should I check, and who could approve a Friday deploy of a fix?",
 ]:
     print(f"\n🧑 {turn}")
-    print(f"🤖 {copilot.answer(turn)}")
+    print(f"🤖 {agent.run(turn)}")
 
 #%% md
+Read the trace for each turn. Models plan differently, so look for these patterns rather than exact steps:
+* **Turn 1**: `knowledge_base` steps chain the 3 hops (incident → service → team → manager). "Is that my team?" comes from the **pinned profile**, with no lookup.
+* **Turn 2**: the answer needs a past lesson *and* a count. The lesson comes either from 🧠 **recall at planning time** (so the planner skips an episodic step) or from an explicit `episodic` step. The count always comes from `tickets_sql`, because vector memory can't count.
+* **Turn 3**: no lookups. The **write policy** stores a new episode (💾).
+* **Turn 4**: the 🧠 recall now includes the lesson **written in turn 3**, so memory feeds back into planning. The plan only needs to fetch the deploy policy.
+
 ### Wrap-up of the whole session
 
 | Idea | One line |
@@ -285,13 +342,14 @@ for turn in [
 | **Short-term memory** | The context window is working memory; compact it with windows and summaries. |
 | **Long-term memory** | Semantic = facts, episodic = experiences, procedural = how to behave. |
 | **Vector vs tool memory** | Fuzzy-by-meaning vs exact-by-structure; match it to the data. |
-| **MCP** | One protocol so any agent can use any memory or tool server. |
 | **Memory selection** | Routing is a decision: read the *minimal sufficient* memory, write only what's worth keeping. |
+| **Full agent** | Plan → select memory per step → retrieve → answer → write back. |
+| **MCP** (next notebook) | One protocol so any agent can use any memory or tool server. |
 
 ### 🏋️ Capstone extensions
-1. **Confidence fallback.** If the answer contains "unknown" or "not sure", re-route with `route_all` and retry once. How often does it trigger?
-2. **Route via MCP.** Replace `FETCH["semantic"]` and `FETCH["episodic"]` with calls to the Notebook 03 MCP server.
-3. **Measure it.** Write 5 multi-turn test conversations with expected facts in the answers, and score `NimbusCopilot` against a version that always consults everything.
+1. **Replan on failure.** If a step's note says "not found", ask the planner for a revised plan with that note as input (max one replan).
+2. **Measure it.** Write 5 multi-turn test conversations with expected facts in the answers. Score `NimbusAgent` against a version that skips planning and consults everything.
+3. **Swap in MCP.** After Notebook 04, replace `EXECUTORS["semantic"]` and `EXECUTORS["episodic"]` with calls to the MCP memory server. The planner doesn't change.
 
 #%% code
 # 🏋️ capstone sandbox
