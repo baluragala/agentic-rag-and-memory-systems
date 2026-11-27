@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agentic RAG &amp; Memory Systems</title>
+<!--
+  Agentic RAG & Memory Systems — 3-hour hands-on session deck.
+  Self-contained: open in a browser. reveal.js loads from CDN.
+  Speaker notes: press S (if blocked over file://, run `python3 -m http.server` in this folder).
+  Overview: press O.  Each "LAB" slide tells learners which notebook part to run.
+-->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reset.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/theme/white.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+aside.notes{display:none}
+:root{
+  --ink:#14161a; --muted:#4a4f57; --bg:#ffffff; --panel:#f3f4f1; --rule:#2b2f36;
+  --a:#0b5cad;   /* blue  — retrieval / structure */
+  --b:#b3261e;   /* red   — failure / emphasis   */
+  --c:#1b7a3d;   /* green — success / memory     */
+  --d:#8a5a00;   /* amber — cost / caution       */
+  --lab:#fff4c2;
+}
+.reveal{font-family:Inter,system-ui,sans-serif;color:var(--ink);font-size:34px}
+.reveal-viewport{background:var(--bg)}
+.reveal h1,.reveal h2,.reveal h3{font-family:Inter,system-ui,sans-serif;color:var(--ink);text-transform:none;letter-spacing:-.01em;font-weight:800}
+.reveal h1{font-size:2.1em}.reveal h2{font-size:1.45em;margin-bottom:.5em}.reveal h3{font-size:1.05em;color:var(--a)}
+.reveal p,.reveal li{line-height:1.35}
+.reveal code,.reveal pre{font-family:"JetBrains Mono",ui-monospace,monospace}
+.reveal pre{width:100%;box-shadow:none;font-size:.55em}
+.reveal pre code{background:#f6f7f9;border:2px solid #d9dce1;border-radius:8px;padding:.7em .9em;max-height:560px;color:#14161a}
+.reveal :not(pre)>code{background:#eef0f3;padding:.05em .3em;border-radius:4px;font-size:.88em}
+.reveal section{text-align:left}
+.reveal .center{text-align:center}
+.kicker{font-size:.55em;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--a);margin-bottom:.3em}
+.sub{color:var(--muted);font-size:.75em}
+.small{font-size:.7em}.tiny{font-size:.55em;color:var(--muted)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:1.2em;align-items:start}
+.cols3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.8em}
+.card{background:var(--panel);border-left:8px solid var(--a);padding:.55em .75em;border-radius:6px;font-size:.72em}
+.card.r{border-color:var(--b)}.card.g{border-color:var(--c)}.card.y{border-color:var(--d)}
+.card>b:first-child{display:block;margin-bottom:.2em;font-size:1.05em}
+.small .card{font-size:.95em}
+.big{font-size:1.5em;font-weight:800;line-height:1.15}
+.hl{color:var(--b);font-weight:800}.ok{color:var(--c);font-weight:800}.blue{color:var(--a);font-weight:800}
+.lab{background:var(--lab);border:4px solid var(--ink);border-radius:12px;padding:.8em 1em}
+.lab .tag{display:inline-block;background:var(--ink);color:#fff;font-weight:800;padding:.1em .5em;border-radius:4px;font-size:.6em;letter-spacing:.1em}
+.reveal table{font-size:.62em;border-collapse:collapse;margin:0}
+.reveal table th{background:var(--ink);color:#fff;font-weight:600;padding:.35em .6em;border:none}
+.reveal table td{padding:.35em .6em;border-bottom:2px solid #d9dce1}
+.reveal ul{margin-left:1em}.reveal li{margin:.25em 0}
+svg text{font-family:Inter,system-ui,sans-serif}
+.takeaway{border-top:4px solid var(--ink);margin-top:.8em;padding-top:.4em;font-weight:800;font-size:.85em}
+.section-title{background:var(--ink)}
+.section-title h1,.section-title h2,.section-title p{color:#fff!important}
+.agenda td:first-child{font-family:"JetBrains Mono",monospace;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="reveal"><div class="slides">
+
+<!-- ======================= OPENING ======================= -->
+<section>
+  <div class="kicker">C9 · GenAI · Hands-on session · 3 hours</div>
+  <h1>Agentic RAG<br>&amp; Memory Systems</h1>
+  <p class="sub">From retrieving <em>before</em> thinking → to retrieving, remembering and choosing <em>while</em> thinking</p>
+  <p class="small" style="margin-top:1.4em">4 Colab notebooks · works with <b>OpenAI</b> or <b>Gemini</b> · one fictional company: <b>Nimbus Labs</b></p>
+  <aside class="notes">Welcome. Today is hands-on: 4 notebooks, each running in Colab with either an OpenAI or a Gemini key. Ask everyone to open Notebook 01 and add their key to Colab Secrets while you do the first few slides. Explain that we use one fictional company throughout, so facts carry from notebook to notebook.</aside>
+</section>
+
+<section>
+  <h2>Today's plan</h2>
+  <table class="agenda">
+    <tr><th>Time</th><th>Block</th><th>Notebook</th></tr>
+    <tr><td>0:00–0:10</td><td>Setup + why agents need better retrieval &amp; memory</td><td>—</td></tr>
+    <tr><td>0:10–1:15</td><td><b>Agentic RAG</b>: static → reason–retrieve loop, reformulation, multi-hop, evidence selection</td><td>01</td></tr>
+    <tr><td>1:15–1:25</td><td><i>Break</i></td><td></td></tr>
+    <tr><td>1:25–2:10</td><td><b>Types of agent memory</b>: short-term, semantic, episodic, procedural, vector vs tool</td><td>02</td></tr>
+    <tr><td>2:10–2:45</td><td><b>Model Context Protocol</b>: build &amp; use an MCP memory server</td><td>03</td></tr>
+    <tr><td>2:45–3:00</td><td><b>Memory selection</b> + capstone + wrap-up</td><td>04</td></tr>
+  </table>
+  <aside class="notes">The block times follow the course segments: Agentic RAG about 65 minutes, Agent Memory 50, MCP 48, Memory Selection 15. I've tightened them a little to fit the break. If the room runs slow, Part 3 of Notebook 01 (reformulation comparison) and Part 2 of Notebook 04 (write policy) are the parts you can shorten.</aside>
+</section>
+
+<section>
+  <h2>Setup: pick your model provider</h2>
+  <div class="cols">
+    <div>
+      <ol class="small">
+        <li>Open the notebook in Colab</li>
+        <li>🔑 <b>Secrets</b> (left sidebar) → add <code>OPENAI_API_KEY</code> <i>or</i> <code>GEMINI_API_KEY</code> → enable <i>Notebook access</i></li>
+        <li>Cell 1️⃣ → choose <code>openai</code> or <code>gemini</code></li>
+        <li>Run cells 2️⃣ 3️⃣ → you should see <code>smoke test → ready</code></li>
+      </ol>
+      <p class="tiny">Free Gemini key: aistudio.google.com → Get API key</p>
+    </div>
+    <pre><code class="language-python" data-trim>
+# Gemini speaks the OpenAI API too,
+# so ONE client library serves both:
+PROVIDERS = {
+  "openai": {"base_url": None,
+     "chat_model": "gpt-5.4-mini",
+     "embed_model": "text-embedding-3-small"},
+  "gemini": {"base_url":
+     "https://generativelanguage.googleapis.com/v1beta/openai/",
+     "chat_model": "gemini-3.5-flash",
+     "embed_model": "gemini-embedding-001"},
+}
+llm = LLM(PROVIDER)
+    </code></pre>
+  </div>
+  <aside class="notes">The whole lab uses the openai Python SDK for both providers. Gemini has an official OpenAI-compatible endpoint, so tool calling, JSON mode and embeddings all go through the same code. If someone hits rate limits on the Gemini free tier, they can pass chat_model="gemini-3.5-flash-lite". The runtime retries on 429s automatically.</aside>
+</section>
+
+<section>
+  <h2>Meet Nimbus Labs</h2>
+  <div class="cols">
+    <div class="small">
+      <p>A fictional SaaS company. Its handbook has <b>24 short docs</b>:</p>
+      <ul>
+        <li>👩‍💻 people · 👥 teams · ⚙️ services &amp; infra costs</li>
+        <li>🔥 incidents · 🏢 customers · 📜 policies · 🏙️ offices</li>
+        <li>+ a 60-row <code>tickets</code> table</li>
+      </ul>
+      <p>Facts are <b>spread across documents</b>, on purpose.</p>
+    </div>
+    <div class="card r"><b>"Who manages the team that owns the service that caused INC-2291?"</b>
+      INC-2291 → <i>root cause: ledger-sync</i><br>
+      ledger-sync → <i>owned by Payments Platform</i><br>
+      Payments Platform → <i>managed by Daniel Okafor</i><br><br>
+      Three documents. The question only names the first one.
+    </div>
+  </div>
+  <aside class="notes">Everything in the lab is built around this question shape: you only discover what to look for next after reading the previous document. Planted distractors: two Priyas (Raman and Rao), and a SUPERSEDED deploy policy whose wording matches questions very closely.</aside>
+</section>
+
+<!-- ======================= SEGMENT 1: AGENTIC RAG ======================= -->
+<section class="section-title" data-background-color="#14161a">
+  <p class="kicker" style="color:#9cc3ff">Segment 1 · ~65 min · Notebook 01</p>
+  <h1>Agentic RAG</h1>
+  <p>Retrieval as an action inside reasoning, not a fixed preprocessing step</p>
+</section>
+
+<section>
+  <h2>Static RAG: retrieve once, then think</h2>
+  <svg viewBox="0 0 1000 200" width="100%">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#14161a"/></marker></defs>
+    <g font-size="22" font-weight="600">
+      <rect x="10" y="60" width="160" height="80" rx="10" fill="#eef0f3" stroke="#14161a" stroke-width="3"/><text x="90" y="107" text-anchor="middle">question</text>
+      <rect x="220" y="60" width="160" height="80" rx="10" fill="#e3eefa" stroke="#0b5cad" stroke-width="3"/><text x="300" y="98" text-anchor="middle">embed +</text><text x="300" y="124" text-anchor="middle">top-k</text>
+      <rect x="430" y="60" width="160" height="80" rx="10" fill="#e3eefa" stroke="#0b5cad" stroke-width="3"/><text x="510" y="98" text-anchor="middle">stuff into</text><text x="510" y="124" text-anchor="middle">prompt</text>
+      <rect x="640" y="60" width="160" height="80" rx="10" fill="#eef0f3" stroke="#14161a" stroke-width="3"/><text x="720" y="107" text-anchor="middle">LLM</text>
+      <rect x="850" y="60" width="140" height="80" rx="10" fill="#eef0f3" stroke="#14161a" stroke-width="3"/><text x="920" y="107" text-anchor="middle">answer</text>
+      <path d="M170 100H215" stroke="#14161a" stroke-width="3" marker-end="url(#ar)"/><path d="M380 100H425" stroke="#14161a" stroke-width="3" marker-end="url(#ar)"/><path d="M590 100H635" stroke="#14161a" stroke-width="3" marker-end="url(#ar)"/><path d="M800 100H845" stroke="#14161a" stroke-width="3" marker-end="url(#ar)"/>
+      <text x="300" y="185" text-anchor="middle" fill="#b3261e" font-size="20">query = user's words</text>
+      <text x="620" y="30" text-anchor="middle" fill="#b3261e" font-size="20">no way back: whatever top-k missed stays missed</text>
+    </g>
+  </svg>
+  <div class="cols3" style="margin-top:.5em">
+    <div class="card y"><b>Vocabulary mismatch</b>user says "slow payouts"; doc says "reconciliation latency"</div>
+    <div class="card r"><b>Multi-hop</b>the next doc's key term isn't in the question</div>
+    <div class="card y"><b>Noise</b>bigger k → more distractors, higher cost</div>
+  </div>
+  <aside class="notes">Static RAG is great for single-fact lookups and it's cheap. It breaks in three common ways. The one we care most about today is multi-hop: the term you need for hop 2 appears only in the document you found in hop 1.</aside>
+</section>
+
+<section>
+  <h2>Measure it: gold recall by number of hops</h2>
+  <div class="cols">
+    <div class="small">
+      <p>For each eval question we know the <b>gold documents</b> a perfect retriever would return.</p>
+      <p><b>gold recall</b> = share of gold docs in the top-k</p>
+      <p>Separate the two failure modes:</p>
+      <ul><li><span class="blue">retrieval</span>: we never fetched it</li><li><span class="hl">generation</span>: we fetched it but answered wrong</li></ul>
+    </div>
+    <div class="card r"><b>Pattern you'll see in Notebook 01 · Part 1</b>
+      1-hop questions → recall <b>1.0</b><br>
+      2–3-hop questions → recall drops to <b>≈0.5–0.7</b><br><br>
+      The static pipeline gets 1-hop questions right and says <i>"the context doesn't say…"</i> on the chained ones.
+    </div>
+  </div>
+  <aside class="notes">Make the point that you should always evaluate retrieval separately from generation. Learners will print the recall table themselves. Their exact numbers vary a little by provider and embedding model, but the shape (high for 1-hop, low for multi-hop) is stable.</aside>
+</section>
+
+<section>
+  <h2>Agentic RAG: the reason–retrieve loop</h2>
+  <div class="cols">
+    <svg viewBox="0 0 460 430" width="100%">
+      <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#14161a"/></marker></defs>
+      <g font-size="22" font-weight="700">
+        <rect x="130" y="10" width="200" height="70" rx="35" fill="#e3eefa" stroke="#0b5cad" stroke-width="3"/><text x="230" y="53" text-anchor="middle">🧠 THINK</text>
+        <rect x="290" y="170" width="160" height="70" rx="35" fill="#e3eefa" stroke="#0b5cad" stroke-width="3"/><text x="370" y="213" text-anchor="middle">🔎 RETRIEVE</text>
+        <rect x="130" y="330" width="200" height="70" rx="35" fill="#e3eefa" stroke="#0b5cad" stroke-width="3"/><text x="230" y="373" text-anchor="middle">📝 READ → notes</text>
+        <rect x="0" y="170" width="160" height="70" rx="35" fill="#e2f3e8" stroke="#1b7a3d" stroke-width="3"/><text x="80" y="213" text-anchor="middle">✅ ANSWER</text>
+        <path d="M300 75 Q360 110 370 165" fill="none" stroke="#14161a" stroke-width="3" marker-end="url(#ar2)"/>
+        <path d="M370 240 Q360 300 300 335" fill="none" stroke="#14161a" stroke-width="3" marker-end="url(#ar2)"/>
+        <path d="M180 335 Q200 200 200 85" fill="none" stroke="#14161a" stroke-width="3" stroke-dasharray="8 6" marker-end="url(#ar2)"/>
+        <path d="M150 60 Q90 100 85 165" fill="none" stroke="#1b7a3d" stroke-width="3" marker-end="url(#ar2)"/>
+        <text x="100" y="300" font-size="17" fill="#4a4f57">not enough</text>
+        <text x="20" y="110" font-size="17" fill="#1b7a3d">enough</text>
+      </g>
+    </svg>
+    <div class="small">
+      <p><b>THINK</b>: what's still missing? Write the <i>next</i> query using what I've learned.</p>
+      <p><b>RETRIEVE</b>: small k, one entity at a time.</p>
+      <p><b>READ</b>: pull out the useful facts and add them to notes.</p>
+      <p><b>STOP</b>: when the notes are enough, or the <b>step budget</b> runs out.</p>
+      <div class="takeaway">Queries evolve with intermediate understanding.</div>
+    </div>
+  </div>
+  <aside class="notes">This is the core picture of the segment. In the notebook we build it by hand with two small JSON prompts (THINK and READ) so every step is visible. Point out the step budget: agentic loops need a stopping rule, or they burn tokens.</aside>
+</section>
+
+<section>
+  <h2>What the trace looks like</h2>
+  <pre><code class="language-text" data-trim>
+🧠 step 1 THINK: need the service that caused INC-2291
+🔎 RETRIEVE 'INC-2291 root cause service' → ['inc-2291', 'inc-2275']
+📝 READ: [inc-2291] root cause: race condition in ledger-sync; fix led by Priya Raman
+
+🧠 step 2 THINK: now need who owns ledger-sync and their manager
+🔎 RETRIEVE 'ledger-sync owning team manager' → ['team-payments-platform', 'people-daniel-okafor']
+📝 READ: Payments Platform owns ledger-sync; managed by Daniel Okafor
+
+🧠 step 3 THINK: notes are enough
+✅ ANSWER: ledger-sync → Payments Platform → Daniel Okafor [inc-2291][team-payments-platform]
+  </code></pre>
+  <p class="small">Step 2's query contains <b class="blue">ledger-sync</b>, a word that <b>wasn't in the question</b>. The agent learned it in step 1.</p>
+  <aside class="notes">Illustrative trace; the real one in the notebook will be worded differently by each model, but the structure is the same. Ask: "Where did the word ledger-sync come from?" It came from the first retrieval. That is the definition of agentic RAG.</aside>
+</section>
+
+<section>
+  <div class="lab"><span class="tag">LAB · 20 min</span>
+    <h2 style="margin-top:.3em">Notebook 01 · Parts 0–2</h2>
+    <ol class="small">
+      <li>Setup: pick provider, build the index</li>
+      <li>Run static RAG on a 1-hop and a 3-hop question. Read the <b>gold recall</b> table</li>
+      <li>Run <code>reason_retrieve_loop</code>. Watch the queries change</li>
+      <li>🧪 Try <code>max_steps=1</code>. What happens when the budget is too small?</li>
+    </ol>
+  </div>
+  <aside class="notes">Walk around. Common issues: Colab secret not toggled for notebook access; Gemini 429 rate limits on the free tier (the runtime retries; flash-lite is a fallback). Ask the early finishers to try k=10 in static RAG and look at what comes back.</aside>
+</section>
+
+<section>
+  <h2>Query reformulation: four strategies</h2>
+  <table>
+    <tr><th>Strategy</th><th>What it does</th><th>Good for</th><th>Watch out</th></tr>
+    <tr><td><b>Rewrite</b></td><td>chatty → crisp search query</td><td>conversational input</td><td>may drop nuance</td></tr>
+    <tr><td><b>Multi-query</b></td><td>N paraphrases, merge results</td><td>vocabulary mismatch</td><td>N× retrieval cost</td></tr>
+    <tr><td><b>HyDE</b></td><td>embed a <i>hypothetical answer</i></td><td>short questions; matching document style</td><td>hallucinated names can mislead retrieval</td></tr>
+    <tr><td><b>Decomposition</b></td><td>split into sub-questions</td><td>multi-hop, comparisons</td><td>plans <i>before</i> knowing bridge entities</td></tr>
+  </table>
+  <div class="card g" style="margin-top:.7em"><b>Iterative reformulation (the loop) beats one-shot decomposition on chains</b>
+    Static decomposition writes <i>"which team owns <u>the service</u>?"</i> without knowing which service. The loop reformulates <b>after each read</b>.</div>
+  <aside class="notes">In the notebook, learners compare all four on average gold recall across the 6 questions. Typically decomposition has the highest recall but also pulls the most documents. HyDE can hurt here because it makes up names. That's a good discussion point.</aside>
+</section>
+
+<section>
+  <h2>Multi-hop with native tool calling</h2>
+  <div class="cols">
+    <pre><code class="language-python" data-trim>
+SEARCH_TOOL = {"type": "function", "function": {
+  "name": "search_kb",
+  "description": "Search the handbook. Use a short "
+     "query about ONE entity...",
+  "parameters": {...}}}
+
+for step in range(max_steps):
+    msg = llm.chat(messages, tools=[SEARCH_TOOL])
+    messages.append(assistant_to_dict(msg))
+    if not msg.tool_calls:
+        return msg.content          # model chose to stop
+    for tc in msg.tool_calls:       # may be parallel
+        hits = kb.search(args["query"], k=2)
+        messages.append({"role": "tool", ...})
+    </code></pre>
+    <div class="small">
+      <p>Same loop, but the <b>model</b> decides when to search and when to stop.</p>
+      <ul>
+        <li>The tool <b>description</b> is a prompt: "ONE entity" shapes the queries</li>
+        <li>The model can issue <b>parallel</b> searches (e.g. both sides of a comparison)</li>
+        <li>Identical code for OpenAI and Gemini</li>
+        <li>Still needs a <b>step budget</b> and a forced final answer</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">This is what most production agentic RAG looks like. Gemini 3 returns thought signatures with tool calls; assistant_to_dict keeps them so the next turn works. Mention this if anyone writes their own message conversion.</aside>
+</section>
+
+<section>
+  <h2>Evidence selection: what you <i>keep</i> matters</h2>
+  <div class="cols">
+    <svg viewBox="0 0 460 360" width="100%">
+      <g font-size="20" font-weight="700">
+        <path d="M20 20H440L330 150H130Z" fill="#e3eefa" stroke="#0b5cad" stroke-width="3"/>
+        <text x="230" y="70" text-anchor="middle">retrieve wide (k=8)</text><text x="230" y="98" text-anchor="middle" font-size="16" fill="#4a4f57">high recall, ~330 tokens</text>
+        <path d="M90 165H370L310 260H150Z" fill="#fff1d6" stroke="#8a5a00" stroke-width="3"/>
+        <text x="230" y="205" text-anchor="middle">grade 0/1/2</text><text x="230" y="230" text-anchor="middle" font-size="16" fill="#4a4f57">filter · rank · budget</text>
+        <rect x="170" y="275" width="120" height="70" rx="8" fill="#e2f3e8" stroke="#1b7a3d" stroke-width="3"/><text x="230" y="317" text-anchor="middle">kept: 3</text>
+      </g>
+    </svg>
+    <div class="small">
+      <p><b>Filter</b>: drop irrelevant and <span class="hl">SUPERSEDED</span> passages</p>
+      <p><b>Rank</b>: most useful first (models attend most to the start and end of the context)</p>
+      <p><b>Budget</b>: cap tokens</p>
+      <div class="card r"><b>The trap in Notebook 01 · Part 5</b>The <i>highest-similarity</i> passage for "Can an EM approve a Friday deploy?" is the <b>superseded v1 policy</b>. Similarity means "on topic", not "correct".</div>
+    </div>
+  </div>
+  <aside class="notes">This is the "evidence selection" idea from the session summary: retrieval quality depends on what is retained, not only on what is fetched. The LLM grader scores each passage 0/1/2 in a single call. Cheaper alternatives in production: cross-encoder rerankers, metadata filters such as status=current, and deduplication.</aside>
+</section>
+
+<section>
+  <h2>Scoreboard: accuracy is not free</h2>
+  <table>
+    <tr><th>System</th><th>Accuracy (6 Qs)</th><th>Gold recall</th><th>LLM calls</th><th>Tokens</th></tr>
+    <tr><td>Static RAG (k=3)</td><td class="hl">≈ 4 / 6</td><td>≈ 0.7</td><td>6</td><td>~2k</td></tr>
+    <tr><td>Reason–retrieve loop</td><td class="ok">6 / 6</td><td>≈ 0.85</td><td>~30</td><td>~9k</td></tr>
+    <tr><td>Tool-calling agent</td><td class="ok">6 / 6</td><td>≈ 0.9</td><td>~18</td><td>~8k</td></tr>
+  </table>
+  <p class="tiny">Representative run (gpt-5.4-mini). Your numbers will vary a little by model. Run Part 6 to get your own.</p>
+  <div class="cols" style="margin-top:.6em">
+    <div class="card"><b>Use static RAG when…</b>questions are single lookups, latency and cost are tight</div>
+    <div class="card g"><b>Go agentic when…</b>answers need following references, comparisons, or wording rarely matches the docs</div>
+  </div>
+  <aside class="notes">These figures come from our reference run on OpenAI; the Gemini run is in reference_runs/gemini. The important pattern: agentic approaches fix accuracy on multi-hop questions at 3 to 5 times the calls. A cheap router can send 1-hop questions to static RAG. That's exercise 3 in the notebook.</aside>
+</section>
+
+<section>
+  <div class="lab"><span class="tag">LAB · 25 min</span>
+    <h2 style="margin-top:.3em">Notebook 01 · Parts 3–6</h2>
+    <ol class="small">
+      <li>Compare rewrite / multi-query / HyDE / decomposition on gold recall</li>
+      <li>Run the tool-calling agent on the deploy-policy question</li>
+      <li>Evidence selection: find the superseded doc, then try <code>min_score=2, max_tokens=120</code></li>
+      <li>Run the scoreboard</li>
+    </ol>
+    <p class="small">Early finishers: Exercise 3, route 1-hop questions to static RAG and re-score cost.</p>
+  </div>
+  <aside class="notes">After this lab, take the 10-minute break.</aside>
+</section>
+
+<!-- ======================= SEGMENT 2: MEMORY ======================= -->
+<section class="section-title" data-background-color="#14161a">
+  <p class="kicker" style="color:#9cc3ff">Segment 2 · ~50 min · Notebook 02</p>
+  <h1>Types of Agent Memory</h1>
+  <p>Without memory, every call starts from zero</p>
+</section>
+
+<section>
+  <h2>Memory = what you choose to put back in the prompt</h2>
+  <svg viewBox="0 0 1000 330" width="100%">
+    <g font-size="20" font-weight="700">
+      <rect x="420" y="10" width="570" height="310" rx="14" fill="#f3f4f1" stroke="#14161a" stroke-width="3"/>
+      <text x="705" y="42" text-anchor="middle">the prompt (context window)</text>
+      <rect x="440" y="60" width="530" height="50" rx="8" fill="#e3eefa"/><text x="455" y="92">recent turns · running summary · scratchpad</text>
+      <rect x="440" y="125" width="530" height="50" rx="8" fill="#e2f3e8"/><text x="455" y="157">facts: "Kavya · Payments · Pune"</text>
+      <rect x="440" y="190" width="530" height="50" rx="8" fill="#e2f3e8"/><text x="455" y="222">episodes: "last time ledger-sync was slow…"</text>
+      <rect x="440" y="255" width="530" height="50" rx="8" fill="#fff1d6"/><text x="455" y="287">rules: "status page never names customers"</text>
+      <text x="20" y="92" fill="#0b5cad">SHORT-TERM</text>
+      <text x="20" y="157" fill="#1b7a3d">LONG-TERM · semantic</text>
+      <text x="20" y="222" fill="#1b7a3d">LONG-TERM · episodic</text>
+      <text x="20" y="287" fill="#8a5a00">LONG-TERM · procedural</text>
+      <path d="M280 85H430M300 150H430M290 215H430M310 280H430" stroke="#14161a" stroke-width="3" stroke-dasharray="6 5"/>
+    </g>
+  </svg>
+  <p class="small">Every memory has a <b>write policy</b> (what's worth storing?) and a <b>read policy</b> (what's worth recalling <i>now</i>?).</p>
+  <aside class="notes">The model itself is stateless. Every kind of "memory" is something we write somewhere and later read back into the prompt. Keep coming back to the two policies: write and read. Segment 4 is entirely about the read policy.</aside>
+</section>
+
+<section>
+  <h2>Short-term memory: the context window as working memory</h2>
+  <div class="cols">
+    <div class="small">
+      <p>Re-send the conversation each turn, within a <b>token budget</b>. When it overflows:</p>
+      <div class="card r"><b>Window</b>drop the oldest turns. Simple, but <i>"I'm Kavya, on Payments"</i> from turn 1 is gone</div>
+      <div class="card g" style="margin-top:.4em"><b>Summary + window</b>fold evicted turns into a running summary that stays in the prompt. Costs one extra LLM call per compaction</div>
+    </div>
+    <pre><code class="language-python" data-trim>
+class ShortTermMemory:
+    def add(self, role, content):
+        self.turns.append(...)
+        self._compact()
+
+    def _compact(self):
+        while tokens() > self.max_tokens:
+            evicted.append(self.turns.pop(0))
+        if evicted and strategy == "summary":
+            self.summary = llm.ask(
+              "Update the summary. KEEP durable "
+              "facts about the user...")
+    </code></pre>
+  </div>
+  <aside class="notes">In the lab, the same scripted chat runs through both strategies with a tiny budget. The window strategy forgets the user's name and preferences, and the summary strategy keeps them. Ask: what should a summary always preserve? Identity, preferences, open tasks.</aside>
+</section>
+
+<section>
+  <h2>Long-term memory: three kinds</h2>
+  <table>
+    <tr><th>Type</th><th>Human analogy</th><th>In an agent</th><th>Typical store</th><th>Read by</th></tr>
+    <tr><td><b class="ok">Semantic</b></td><td>knowing <i>that</i></td><td>user profile, entity facts</td><td>key-value · table · graph</td><td>key / all</td></tr>
+    <tr><td><b class="ok">Episodic</b></td><td>remembering <i>when</i></td><td>past task + outcome + lesson</td><td>vector store + timestamps</td><td>similarity</td></tr>
+    <tr><td><b style="color:var(--d)">Procedural</b></td><td>knowing <i>how</i></td><td>rules, learned instructions</td><td>system prompt / rule file</td><td>always on</td></tr>
+  </table>
+  <div class="cols3" style="margin-top:.7em">
+    <div class="card g"><b>Semantic</b>"I moved to Berlin" → <b>upsert</b>; history kept; conflict policy = latest wins</div>
+    <div class="card g"><b>Episodic</b>"ledger-sync slow again" → recalls Nov 3: <i>pool exhausted, raised to 60</i></div>
+    <div class="card y"><b>Procedural</b>feedback → "Never name customers on status page" → applied to a <i>new</i> incident</div>
+  </div>
+  <aside class="notes">The three cards are the three demos in Part 2. Procedural memory is the one people find most surprising: the agent writes its own rule from feedback, and it generalizes to a different incident. Many coding agents' memory files work like this.</aside>
+</section>
+
+<section>
+  <h2>Vector memory vs tool memory</h2>
+  <div class="cols">
+    <div>
+      <div class="card r"><b>❌ Vector memory on an aggregate question</b>
+        "How many payout-api tickets, and their average resolution time?"<br>14 matching rows, but top-k returns 8 → the LLM averages what it was shown → <b>wrong</b></div>
+      <div class="card g" style="margin-top:.4em"><b>✅ Tool memory (read-only SQL)</b>
+        <code>SELECT COUNT(*), AVG(hours_to_resolve) FROM tickets WHERE service='payout-api'</code> → <b>exact</b></div>
+      <div class="card r" style="margin-top:.4em"><b>…and the reverse</b>"<i>Why</i> were balances double-counted?" SQL can't answer this. The vector KB can.</div>
+    </div>
+    <table>
+      <tr><th></th><th>Vector</th><th>Tool</th></tr>
+      <tr><td>lookup</td><td>by similarity</td><td>exact query / API</td></tr>
+      <tr><td>good at</td><td>fuzzy, unstructured</td><td>counts, filters, joins, live data</td></tr>
+      <tr><td>fails at</td><td>aggregates, exact constraints</td><td>unknown wording</td></tr>
+    </table>
+  </div>
+  <div class="takeaway">Match the access mechanism to the shape of the data and of the question.</div>
+  <aside class="notes">Vector search can only show the model k rows, so any aggregate over more than k rows is wrong by construction. Tool memory needs least privilege: our SQL tool only allows SELECT, and in the MCP server it opens the DB read-only.</aside>
+</section>
+
+<section>
+  <div class="lab"><span class="tag">LAB · 35 min</span>
+    <h2 style="margin-top:.3em">Notebook 02 · all parts</h2>
+    <ol class="small">
+      <li>Short-term: window vs summary. Then shrink <code>max_tokens</code> until the summary fails</li>
+      <li>Semantic: watch the Berlin update overwrite Pune</li>
+      <li>Episodic: recall last time's fix</li>
+      <li>Procedural: learn a rule from feedback and apply it to a new incident</li>
+      <li>Vector vs SQL on the aggregate question</li>
+      <li>Part 4: save, "restart", and the agent still knows you</li>
+    </ol>
+  </div>
+  <aside class="notes">Part 4 is the payoff: a new MemoryAgent object, loaded from disk with empty short-term memory, still knows Kavya and recalls the ledger-sync lesson.</aside>
+</section>
+
+<!-- ======================= SEGMENT 3: MCP ======================= -->
+<section class="section-title" data-background-color="#14161a">
+  <p class="kicker" style="color:#9cc3ff">Segment 3 · ~48 min · Notebook 03</p>
+  <h1>Model Context Protocol</h1>
+  <p>Memory and tools as standard, pluggable servers</p>
+</section>
+
+<section>
+  <h2>Why MCP: N × M → N + M</h2>
+  <svg viewBox="0 0 1000 330" width="100%">
+    <g font-size="20" font-weight="700">
+      <text x="230" y="25" text-anchor="middle" fill="#b3261e">without: custom glue per pair</text>
+      <g fill="#eef0f3" stroke="#14161a" stroke-width="3">
+        <rect x="20" y="45" width="120" height="50" rx="8"/><rect x="170" y="45" width="120" height="50" rx="8"/><rect x="320" y="45" width="120" height="50" rx="8"/>
+        <rect x="20" y="255" width="120" height="50" rx="8"/><rect x="170" y="255" width="120" height="50" rx="8"/><rect x="320" y="255" width="120" height="50" rx="8"/>
+      </g>
+      <g stroke="#b3261e" stroke-width="2">
+        <path d="M80 95L80 255M80 95L230 255M80 95L380 255M230 95L80 255M230 95L230 255M230 95L380 255M380 95L80 255M380 95L230 255M380 95L380 255"/>
+      </g>
+      <g font-size="17" text-anchor="middle"><text x="80" y="77">Chat app</text><text x="230" y="77">IDE</text><text x="380" y="77">Agent</text><text x="80" y="287">DB</text><text x="230" y="287">GitHub</text><text x="380" y="287">Memory</text></g>
+      <text x="770" y="25" text-anchor="middle" fill="#1b7a3d">with MCP: one protocol</text>
+      <g fill="#eef0f3" stroke="#14161a" stroke-width="3">
+        <rect x="560" y="45" width="120" height="50" rx="8"/><rect x="710" y="45" width="120" height="50" rx="8"/><rect x="860" y="45" width="120" height="50" rx="8"/>
+        <rect x="560" y="255" width="120" height="50" rx="8"/><rect x="710" y="255" width="120" height="50" rx="8"/><rect x="860" y="255" width="120" height="50" rx="8"/>
+      </g>
+      <rect x="560" y="150" width="420" height="50" rx="25" fill="#e2f3e8" stroke="#1b7a3d" stroke-width="3"/><text x="770" y="182" text-anchor="middle">MCP (JSON-RPC)</text>
+      <g stroke="#1b7a3d" stroke-width="3"><path d="M620 95V150M770 95V150M920 95V150M620 200V255M770 200V255M920 200V255"/></g>
+      <g font-size="17" text-anchor="middle"><text x="620" y="77">Chat app</text><text x="770" y="77">IDE</text><text x="920" y="77">Agent</text><text x="620" y="287">DB</text><text x="770" y="287">GitHub</text><text x="920" y="287">Memory</text></g>
+    </g>
+  </svg>
+  <p class="small">Write a memory server <b>once</b>, and every MCP host (Claude Desktop, Cursor, VS Code, <i>your agent</i>) can use it.</p>
+  <aside class="notes">MCP is to agent tools what USB or LSP is to devices and editors: one interface on each side. Our memory from Notebook 02 only worked inside one notebook. After this segment it's a server any agent can use.</aside>
+</section>
+
+<section>
+  <h2>MCP in one slide</h2>
+  <div class="cols">
+    <div class="small">
+      <p><b>Host</b>: the app the user talks to<br><b>Client</b>: inside the host, one per server<br><b>Server</b>: exposes capabilities</p>
+      <table>
+        <tr><th>Primitive</th><th>Controlled by</th><th>Our server</th></tr>
+        <tr><td><b>Tools</b></td><td>the model</td><td><code>remember_fact</code>, <code>query_tickets</code></td></tr>
+        <tr><td><b>Resources</b></td><td>the app</td><td><code>memory://facts</code></td></tr>
+        <tr><td><b>Prompts</b></td><td>the user</td><td><code>incident_update</code></td></tr>
+      </table>
+      <p class="tiny">Transports: <b>stdio</b> (local subprocess) · <b>Streamable HTTP</b> (remote)</p>
+    </div>
+    <pre><code class="language-json" data-trim>
+→ {"jsonrpc":"2.0","id":1,"method":"tools/list"}
+← {"result":{"tools":[{"name":"recall_facts",
+     "description":"Return stored facts...",
+     "inputSchema":{"type":"object",
+       "properties":{"subject":{"type":"string"}}}}]}}
+
+→ {"jsonrpc":"2.0","id":7,"method":"tools/call",
+   "params":{"name":"recall_facts",
+             "arguments":{"subject":"kavya"}}}
+← {"result":{"content":[{"type":"text",
+     "text":"[{\"attribute\":\"team\", ...}]"}]}}
+    </code></pre>
+  </div>
+  <aside class="notes">Point out who controls each primitive: the model chooses tools, the application chooses resources, and the user chooses prompts. The wire format is plain JSON-RPC. The tool schema the model sees comes directly from the server's type hints and docstrings.</aside>
+</section>
+
+<section>
+  <h2>Building the server (MCP Python SDK 2.x)</h2>
+  <pre><code class="language-python" data-trim>
+from mcp.server.mcpserver import MCPServer      # (was FastMCP in SDK 1.x)
+mcp = MCPServer("nimbus-memory", instructions="Long-term memory for Nimbus agents")
+
+@mcp.tool()
+def remember_fact(subject: str, attribute: str, value: str) -> str:
+    """Store or update a durable fact. The latest value for (subject, attribute) wins."""
+    ...  # INSERT OR REPLACE INTO facts
+
+@mcp.tool()
+def query_tickets(sql: str) -> str:
+    """Run a READ-ONLY SELECT on tickets(id, service, severity, opened, ...)."""
+    con = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True)   # least privilege
+
+@mcp.resource("memory://facts")
+def all_facts() -> str: ...
+
+@mcp.prompt()
+def incident_update(incident_id: str) -> str: ...
+
+if __name__ == "__main__":
+    mcp.run()            # stdio · or mcp.run("streamable-http")
+  </code></pre>
+  <p class="small"><b>Docstrings and type hints become the schema the model sees.</b> Write them for the model.</p>
+  <aside class="notes">Version note: the MCP Python SDK 2.x renamed FastMCP to MCPServer, in mcp.server.mcpserver. Many blog posts still show 1.x code. The notebook pins mcp>=2,<3. The server code doesn't reference OpenAI or Gemini anywhere.</aside>
+</section>
+
+<section>
+  <h2>The bridge: MCP tools → LLM function calling</h2>
+  <div class="cols">
+    <pre><code class="language-python" data-trim>
+async with Client(SERVER) as client:     # stdio subprocess
+    tools = (await client.list_tools()).tools
+    llm_tools = [{"type": "function", "function": {
+        "name": t.name,
+        "description": t.description,
+        "parameters": clean(t.input_schema)}}
+      for t in tools]
+
+    msg = llm.chat(history, tools=llm_tools)
+    for tc in msg.tool_calls:
+        r = await client.call_tool(
+              tc.function.name, json.loads(args))
+        history.append({"role": "tool", ...})
+    </code></pre>
+    <div class="small">
+      <ul>
+        <li>The agent code <b>hard-codes no tools</b>. Whatever the server lists, the model sees</li>
+        <li>Add a tool on the server → the agent can use it <b>without any code change</b></li>
+        <li>Same bridge for OpenAI and Gemini</li>
+      </ul>
+      <div class="card g"><b>Demo: memory across processes</b>Session 1 stores Kavya's facts and logs an episode. Server exits.<br>Session 2 is a <i>new</i> process with no history → the agent calls <code>recall_facts</code>, <code>search_episodes</code>, <code>query_tickets</code></div>
+    </div>
+  </div>
+  <aside class="notes">This is the "Demonstration: MCP" segment. Run sessions 1 and 2 live. Then switch PROVIDER and re-run only session 2: a different model reads memory the first model wrote. That shows MCP's model-agnosticism very concretely.</aside>
+</section>
+
+<section>
+  <h2>Same server, any host</h2>
+  <div class="cols">
+    <pre><code class="language-json" data-trim>
+{
+  "mcpServers": {
+    "nimbus-memory": {
+      "command": "python",
+      "args": ["/abs/path/nimbus_memory_server.py"],
+      "env": {"NIMBUS_MEMORY_DB": "/abs/path/nimbus_memory.db"}
+    }
+  }
+}
+    </code></pre>
+    <div class="small">
+      <p>Claude Desktop · Cursor · VS Code (<code>"servers"</code> key) · your own agent</p>
+      <div class="card r"><b>⚠️ Memory servers are an attack surface</b>
+        <ul style="margin:0">
+          <li>least-privilege tools (read-only SQL)</li>
+          <li>authenticate HTTP servers</li>
+          <li>never return secrets</li>
+          <li><b>stored memory is untrusted input</b>: it can carry prompt injection into future sessions</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Memory poisoning is a real risk. If an attacker can get text into an agent's long-term memory (via a document, an email, or a chat), it gets re-injected into the prompt in every future session. Treat memory like any other untrusted input.</aside>
+</section>
+
+<section>
+  <div class="lab"><span class="tag">LAB · 30 min</span>
+    <h2 style="margin-top:.3em">Notebook 03 · all parts</h2>
+    <ol class="small">
+      <li>Write the server with <code>%%writefile</code></li>
+      <li>Connect in-process: list tools, resources and prompts; call tools</li>
+      <li>Connect over <b>stdio</b>. Try the <code>DROP TABLE</code> and see it refused</li>
+      <li>Run Session 1 → Session 2. The agent remembers across processes</li>
+      <li>🧪 Switch provider and re-run Session 2 only</li>
+      <li>Exercise: add <code>forget_fact</code> and use it with no agent changes</li>
+    </ol>
+  </div>
+  <aside class="notes">If anyone gets an async error, they probably ran a cell in plain Python rather than Jupyter. Top-level await works in Colab and Jupyter.</aside>
+</section>
+
+<!-- ======================= SEGMENT 4: SELECTION ======================= -->
+<section class="section-title" data-background-color="#14161a">
+  <p class="kicker" style="color:#9cc3ff">Segment 4 · ~15 min · Notebook 04</p>
+  <h1>Memory Selection</h1>
+  <p>Which memory should the agent read <i>right now</i>?</p>
+</section>
+
+<section>
+  <h2>Memory selection is a routing problem</h2>
+  <div class="cols">
+    <svg viewBox="0 0 460 380" width="100%">
+      <defs><marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#14161a"/></marker></defs>
+      <g font-size="18" font-weight="700">
+        <rect x="10" y="160" width="90" height="60" rx="8" fill="#eef0f3" stroke="#14161a" stroke-width="3"/><text x="55" y="196" text-anchor="middle">query</text>
+        <rect x="140" y="150" width="110" height="80" rx="40" fill="#fff1d6" stroke="#8a5a00" stroke-width="3"/><text x="195" y="196" text-anchor="middle">ROUTER</text>
+        <path d="M100 190H135" stroke="#14161a" stroke-width="3" marker-end="url(#ar3)"/>
+        <g fill="#e3eefa" stroke="#0b5cad" stroke-width="2">
+          <rect x="300" y="10" width="150" height="44" rx="6"/><rect x="300" y="72" width="150" height="44" rx="6"/><rect x="300" y="134" width="150" height="44" rx="6"/>
+          <rect x="300" y="196" width="150" height="44" rx="6"/><rect x="300" y="258" width="150" height="44" rx="6"/><rect x="300" y="320" width="150" height="44" rx="6"/>
+        </g>
+        <g font-size="16" text-anchor="middle"><text x="375" y="38">short_term</text><text x="375" y="100">semantic</text><text x="375" y="162">episodic</text><text x="375" y="224">knowledge_base</text><text x="375" y="286">tickets_sql</text><text x="375" y="348">none</text></g>
+        <g stroke="#14161a" stroke-width="2"><path d="M250 180L298 32M250 185L298 94M250 188L298 156M250 192L298 218M250 196L298 280M250 200L298 342"/></g>
+      </g>
+    </svg>
+    <div class="small">
+      <table>
+        <tr><th>Strategy</th><th>Recall</th><th>Context</th><th>Cost</th></tr>
+        <tr><td>Consult everything</td><td class="ok">1.0</td><td class="hl">huge</td><td>fetch cost every turn</td></tr>
+        <tr><td>Keyword rules</td><td>perfect on the set they were written for · <span class="hl">≈1/6 on paraphrases</span></td><td>small</td><td>free</td></tr>
+        <tr><td>LLM router</td><td>high · <span class="ok">≈5/6 on paraphrases</span></td><td>small</td><td>1 small call</td></tr>
+      </table>
+      <p>Production: a <b>cascade</b>. Rules for obvious cases, the LLM router for the rest, and a fallback to broader retrieval on low confidence.</p>
+    </div>
+  </div>
+  <aside class="notes">Querying every source has perfect recall, but it is exactly the evidence-selection problem from Segment 1 again: more context, more noise, more cost. In the notebook learners measure exact-match and recall on 12 labelled queries, plus the context tokens each router loads. Keyword rules fail in amusing ways: "Thanks, that's all" contains "I"-style pronouns that trigger semantic memory.</aside>
+</section>
+
+<section>
+  <h2>The other half: the write policy</h2>
+  <table>
+    <tr><th>User message</th><th>Store as</th></tr>
+    <tr><td>"I've switched to the Berlin office from next week."</td><td class="ok">semantic</td></tr>
+    <tr><td>"Resolved: payout-api 502s were a bad TLS cert; rotating it fixed it."</td><td class="ok">episodic</td></tr>
+    <tr><td>"What's the weather like?" · "What does ledger-sync do?"</td><td>none</td></tr>
+    <tr><td>"Always show me the SQL you ran."</td><td style="color:var(--d);font-weight:800">procedural?</td></tr>
+  </table>
+  <p class="small" style="margin-top:.6em">Store everything → memory floods → routing and recall get <i>worse</i>. Gate the writes.</p>
+  <aside class="notes">The last row is a deliberate discussion prompt: it's a preference about behaviour, so it arguably belongs in procedural memory, not semantic. Learners extend the write prompt with a procedural option.</aside>
+</section>
+
+<section>
+  <h2>Capstone: the Nimbus copilot</h2>
+  <svg viewBox="0 0 1000 150" width="100%">
+    <defs><marker id="ar4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#14161a"/></marker></defs>
+    <g font-size="19" font-weight="700" text-anchor="middle">
+      <rect x="5" y="40" width="130" height="60" rx="8" fill="#eef0f3" stroke="#14161a" stroke-width="3"/><text x="70" y="77">user msg</text>
+      <rect x="175" y="40" width="130" height="60" rx="8" fill="#fff1d6" stroke="#8a5a00" stroke-width="3"/><text x="240" y="77">ROUTE</text>
+      <rect x="345" y="40" width="150" height="60" rx="8" fill="#e3eefa" stroke="#0b5cad" stroke-width="3"/><text x="420" y="68">FETCH</text><text x="420" y="90" font-size="13">KB · SQL · memory</text>
+      <rect x="535" y="40" width="130" height="60" rx="8" fill="#eef0f3" stroke="#14161a" stroke-width="3"/><text x="600" y="77">ANSWER</text>
+      <rect x="705" y="40" width="130" height="60" rx="8" fill="#e2f3e8" stroke="#1b7a3d" stroke-width="3"/><text x="770" y="77">WRITE?</text>
+      <path d="M135 70H170" stroke="#14161a" stroke-width="3" marker-end="url(#ar4)"/><path d="M305 70H340" stroke="#14161a" stroke-width="3" marker-end="url(#ar4)"/><path d="M495 70H530" stroke="#14161a" stroke-width="3" marker-end="url(#ar4)"/><path d="M665 70H700" stroke="#14161a" stroke-width="3" marker-end="url(#ar4)"/>
+      <path d="M835 70H900V130H240V105" fill="none" stroke="#14161a" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ar4)"/>
+      <text x="570" y="145" font-size="15" fill="#4a4f57">next turn sees updated memory</text>
+    </g>
+  </svg>
+  <ol class="small">
+    <li>"Who manages the team that owns the service that caused INC-2291, and is that <b>my</b> team?" → knowledge_base (multi-hop) + <b>pinned</b> profile</li>
+    <li>"ledger-sync slow again; what fixed it last time, and how many SEV-2s since October?" → episodic + tickets_sql</li>
+    <li>"Resolved: missing index on pg-ledger…" → <b>write</b> episodic</li>
+    <li>"Deploy that on Friday, who approves?" → short_term + knowledge_base</li>
+  </ol>
+  <aside class="notes">This brings the whole session together. Turn 1 needs agentic multi-hop retrieval plus semantic memory about the user. Turn 2 needs episodic plus tool memory. Turn 3 is a write. Turn 4 needs short-term memory to resolve "that", plus the deploy policy.</aside>
+</section>
+
+<section>
+  <div class="lab"><span class="tag">LAB · 12 min</span>
+    <h2 style="margin-top:.3em">Notebook 04</h2>
+    <ol class="small">
+      <li>Compare the three routers. Look at the ⚠️ disagreement rows</li>
+      <li>Run the write-policy cell. Add a <code>procedural</code> option</li>
+      <li>Run the capstone conversation and read each 🧭 route and 💾 write</li>
+    </ol>
+    <p class="small">Take-home: capstone extensions 1–3 (confidence fallback · route via MCP · score it)</p>
+  </div>
+  <aside class="notes">If time is short, skip straight to the capstone cell. It is self-contained.</aside>
+</section>
+
+<!-- ======================= WRAP ======================= -->
+<section>
+  <h2>What to remember</h2>
+  <table>
+    <tr><th>Idea</th><th>One line</th></tr>
+    <tr><td><b>Agentic RAG</b></td><td>Retrieval is an action inside the reasoning loop. Queries evolve as facts arrive</td></tr>
+    <tr><td><b>Reformulation</b></td><td>Rewrite · multi-query · HyDE · decompose. Iterate to cross bridge entities</td></tr>
+    <tr><td><b>Evidence selection</b></td><td>What you <i>keep</i> matters as much as what you fetch. Similarity ≠ correctness</td></tr>
+    <tr><td><b>Short-term</b></td><td>The context window is working memory. Compact with windows and summaries</td></tr>
+    <tr><td><b>Long-term</b></td><td>Semantic = facts · episodic = experiences · procedural = how to behave</td></tr>
+    <tr><td><b>Vector vs tool</b></td><td>Fuzzy-by-meaning vs exact-by-structure</td></tr>
+    <tr><td><b>MCP</b></td><td>One protocol: any agent ↔ any memory or tool server</td></tr>
+    <tr><td><b>Selection</b></td><td>Read the <i>minimal sufficient</i> memory. Write only what's worth keeping</td></tr>
+  </table>
+  <aside class="notes">Close with the through-line: retrieval and memory both stop being fixed plumbing and become decisions the agent makes inside its loop. Point people to the exercises at the end of every notebook for practice.</aside>
+</section>
+
+<section class="center">
+  <h2>Questions?</h2>
+  <p class="small">All four notebooks run in Colab with OpenAI <b>or</b> Gemini. Every notebook ends with exercises.</p>
+  <p class="tiny">01 Agentic RAG · 02 Agent Memory · 03 MCP · 04 Memory Selection + Capstone</p>
+</section>
+
+</div></div>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/notes/notes.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/highlight/highlight.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/highlight/github.css">
+<script>
+Reveal.initialize({hash:true, width:1280, height:760, margin:0.05, slideNumber:"c/t",
+  transition:"none", plugins:[RevealNotes, RevealHighlight]});
+</script>
+</body>
+</html>
