@@ -8,3 +8,4 @@ reference_runs/*/workdir/
 tickets.json
 nimbus_memory_server.py
 .ipynb_checkpoints/
+mcp_server.log

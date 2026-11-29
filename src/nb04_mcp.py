@@ -205,10 +205,17 @@ async with Client(srv.mcp) as client:
 The host launches the server as a **subprocess** and exchanges JSON-RPC over stdin/stdout. Nothing is shared in memory: the only link is the protocol.
 
 #%% code
+from mcp.client.stdio import stdio_client
+
 SERVER = StdioServerParameters(command=sys.executable, args=["nimbus_memory_server.py"],
                                env={"NIMBUS_MEMORY_DB": os.environ["NIMBUS_MEMORY_DB"]})
 
-async with Client(SERVER) as client:
+def stdio_server():
+    """A fresh stdio transport for SERVER. The server's stderr goes to a log file: in Colab and Jupyter,
+    sys.stderr is not a real file (no fileno), so the SDK's default can't hand it to the subprocess."""
+    return stdio_client(SERVER, errlog=open("mcp_server.log", "a"))
+
+async with Client(stdio_server()) as client:
     r = await client.call_tool("query_tickets", {"sql": "SELECT service, COUNT(*) FROM tickets GROUP BY service"})
     print("tickets per service:", r.content[0].text)
     r = await client.call_tool("query_tickets", {"sql": "DROP TABLE tickets"})
@@ -271,7 +278,7 @@ async def mcp_agent(client, history: list, user_msg: str, max_steps: int = 8) ->
 # ── Session 1: a fresh server process, and an empty memory DB ────────────────
 if os.path.exists(os.environ["NIMBUS_MEMORY_DB"]):
     os.remove(os.environ["NIMBUS_MEMORY_DB"])        # drop the 'demo' fact from Part 3
-async with Client(SERVER) as client:
+async with Client(stdio_server()) as client:
     h = []
     print("🧑", u := "Hi! I'm Kavya, an SRE on Payments Platform in Pune. I'm on call this week. Keep answers short please.")
     print("🤖", await mcp_agent(client, h, u), "\n")
@@ -281,7 +288,7 @@ async with Client(SERVER) as client:
 
 #%% code
 # ── Session 2: new process, new conversation, empty history ────────────────────
-async with Client(SERVER) as client:
+async with Client(stdio_server()) as client:
     h = []
     print("🧑", u := "Morning. Who am I, and what's my on-call status?")
     print("🤖", await mcp_agent(client, h, u), "\n")
